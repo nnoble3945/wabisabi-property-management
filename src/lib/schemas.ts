@@ -17,3 +17,34 @@ export const createPropertySchema = z.object({
 }).strict();
 
 export type CreatePropertyInput = z.infer<typeof createPropertySchema>;
+
+const nullableMoney = z.number().finite().nonnegative().max(999999999999999).nullable();
+const nullableDate = z.iso.date().nullable();
+
+export const mortgageInputSchema = z.object({
+  lenderName: z.string().trim().max(150).nullable(),
+  originalPrincipal: nullableMoney,
+  interestRatePct: z.number().finite().min(0).max(100).nullable(),
+  startDate: nullableDate,
+  maturityDate: nullableDate,
+  currentBalance: nullableMoney,
+  balanceAsOfDate: nullableDate,
+  monthlyPITI: nullableMoney,
+  isActive: z.boolean(),
+}).strict().superRefine((data, ctx) => {
+  if ((data.currentBalance === null) !== (data.balanceAsOfDate === null)) {
+    ctx.addIssue({ code: 'custom', path: ['balanceAsOfDate'], message: 'Enter both current balance and its as-of date.' });
+  }
+  if (data.startDate && data.maturityDate && data.maturityDate < data.startDate) {
+    ctx.addIssue({ code: 'custom', path: ['maturityDate'], message: 'Maturity must follow the mortgage start date.' });
+  }
+});
+
+export const valuationInputSchema = z.object({
+  estimatedValue: z.number().finite().positive().max(999999999999999),
+  asOfDate: z.iso.date(),
+  sourceName: z.string().trim().min(2).max(100),
+}).strict();
+
+export type MortgageInput = z.infer<typeof mortgageInputSchema>;
+export type ValuationInput = z.infer<typeof valuationInputSchema>;
