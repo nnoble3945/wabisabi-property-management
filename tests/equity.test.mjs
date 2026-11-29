@@ -38,6 +38,7 @@ test('does not invent equity if valuation or a loan balance is missing', () => {
   });
   assert.equal(result.estimatedEquity, null);
   assert.equal(result.totalRecordedBalance, null);
+  assert.equal(result.loanToValuePct, null);
   assert.equal(result.hasIncompleteBalances, true);
 });
 
@@ -61,4 +62,5 @@ test('unrecorded loan details are explicitly flagged', () => {
   assert.equal(result.hasUnrecordedMortgage, true);
   assert.equal(result.estimatedEquity, null);
   assert.equal(result.totalRecordedBalance, null);
+  assert.equal(result.loanToValuePct, null);
 });
