@@ -4,6 +4,8 @@ import Sidebar from '@/components/Sidebar';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import CreatePropertyForm from '@/components/CreatePropertyForm';
+import MortgageEquitySection from '@/components/MortgageEquitySection';
+import { listMortgages, getLatestValuation, type MortgageRecord, type ValuationRecord } from '@/lib/finances';
 import { isAuthorized } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { getProperty } from '@/lib/properties';
@@ -31,6 +33,15 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
     return <main className="center-panel"><div className="notice error" role="alert">Unable to load this property. Check Azure SQL connectivity and server logs.</div></main>;
   }
   if (!property) notFound();
+  let mortgages: MortgageRecord[] = [];
+  let valuation: ValuationRecord | null = null;
+  let financeError = false;
+  try {
+    [mortgages, valuation] = await Promise.all([listMortgages(id), getLatestValuation(id)]);
+  } catch (error) {
+    console.error('Mortgage and equity data error', error);
+    financeError = true;
+  }
 
   const acquired = property.AcquisitionDate
     ? new Date(`${property.AcquisitionDate}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', year: 'numeric', month: 'long', day: 'numeric' })
@@ -72,6 +83,14 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
             </div>
           </section>
         </div>
+        {financeError
+          ? <div className="notice error" role="alert">
+              <strong>Mortgage and equity records unavailable</strong>
+              <p>Check that sql/002_mortgage_equity.sql has been applied, and review the server logs.</p>
+              <RetryDatabaseButton />
+            </div>
+          : <MortgageEquitySection propertyId={id} mortgages={mortgages} valuation={valuation} />
+        }
         <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
       </main>
     </div>
