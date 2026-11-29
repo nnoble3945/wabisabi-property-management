@@ -196,11 +196,11 @@ export default function MortgageEquitySection({
         <div><span>Latest property value</span><strong>{displayMoney(summary.currentValue)}</strong></div>
         <div><span>Outstanding loan balances</span><strong>{displayMoney(summary.totalRecordedBalance)}</strong></div>
         <div><span>Estimated equity</span><strong>{displayMoney(summary.estimatedEquity)}</strong></div>
+        <div><span>Loan-to-value (LTV)</span><strong>{summary.loanToValuePct === null ? 'Not recorded' : `${summary.loanToValuePct.toFixed(2)}%`}</strong></div>
         <div><span>Combined monthly PITI</span><strong>{displayMoney(summary.monthlyPITI)}</strong></div>
       </div>
       <p className="finance-note">
         {valuation ? `Latest value: ${prettyDate(valuation.AsOfDate)} (${valuation.SourceName}). ` : 'No value estimate recorded. '}
-        {summary.loanToValuePct === null ? '' : `Estimated loan-to-value: ${summary.loanToValuePct}%. `}
         {summary.hasUnrecordedMortgage
           ? 'No mortgage is recorded; equity is withheld until debt status is documented.'
           : summary.hasIncompleteBalances ? 'Add a current balance and date for every active loan to calculate equity.'
