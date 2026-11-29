@@ -9,3 +9,5 @@ coverage/
 .DS_Store
 *.log
 *.pem
+# Next.js regenerates this file for dev/build/typegen; never commit it.
+next-env.d.ts
