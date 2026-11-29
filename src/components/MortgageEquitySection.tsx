@@ -216,7 +216,7 @@ export default function MortgageEquitySection({
         <div className="mortgage-record" key={m.MortgageId}>
           <div className="mortgage-record-heading">
             <strong>{m.LenderName || 'Mortgage'} {m.IsActive ? '' : '(Inactive)'}</strong>
-            <MortgageEditor propertyId={propertyId} mortgage={m} />
+            <MortgageEditor key={JSON.stringify(m)} propertyId={propertyId} mortgage={m} />
           </div>
           <div className="mortgage-grid">
             <span>Current balance <strong>{displayMoney(m.CurrentBalance)}</strong></span>
