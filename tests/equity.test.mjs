@@ -59,5 +59,6 @@ test('supports zero balance, negative equity and zero mortgage PITI', () => {
 test('unrecorded loan details are explicitly flagged', () => {
   const result = calculateEquity({ estimatedValue: 100000, mortgages: [] });
   assert.equal(result.hasUnrecordedMortgage, true);
-  assert.equal(result.estimatedEquity, 100000);
+  assert.equal(result.estimatedEquity, null);
+  assert.equal(result.totalRecordedBalance, null);
 });
