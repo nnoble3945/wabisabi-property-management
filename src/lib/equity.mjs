@@ -24,17 +24,17 @@ export function calculateEquity({ estimatedValue, mortgages }) {
   const knownPITI = active.filter((m) => typeof m.monthlyPITI === 'number' && Number.isFinite(m.monthlyPITI) && m.monthlyPITI >= 0);
   const totalPITICents = knownPITI.reduce((sum, m) => sum + cents(m.monthlyPITI), 0);
   const valueCents = hasValue ? cents(estimatedValue) : null;
-  const estimatedEquityCents = hasValue && !missingBalance ? valueCents - recordedBalanceCents : null;
-  const ltvPct = hasValue && !missingBalance ? Math.round((recordedBalanceCents / valueCents) * 10000) / 100 : null;
+  const estimatedEquityCents = hasValue && active.length > 0 && !missingBalance ? valueCents - recordedBalanceCents : null;
+  const ltvPct = hasValue && active.length > 0 && !missingBalance ? Math.round((recordedBalanceCents / valueCents) * 10000) / 100 : null;
 
   return {
     activeLoanCount: active.length,
     hasIncompleteBalances: missingBalance,
     hasUnrecordedMortgage: active.length === 0,
     currentValue: hasValue ? dollars(valueCents) : null,
-    totalRecordedBalance: missingBalance ? null : dollars(recordedBalanceCents),
+    totalRecordedBalance: missingBalance || active.length === 0 ? null : dollars(recordedBalanceCents),
     estimatedEquity: estimatedEquityCents === null ? null : dollars(estimatedEquityCents),
     loanToValuePct: ltvPct,
-    monthlyPITI: knownPITI.length === active.length ? dollars(totalPITICents) : null,
+    monthlyPITI: active.length > 0 && knownPITI.length === active.length ? dollars(totalPITICents) : null,
   };
 }
