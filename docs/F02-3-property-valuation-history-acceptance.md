@@ -4,7 +4,7 @@
 
 Expose the dated valuation observations already stored by F02.2 so owners can
 understand how their manually recorded property-value estimates have changed.
-This feature is a historical view with a confirmed correction-delete action, not automated property appraisal,
+This feature is a historical view with Edit and confirmed Delete actions, not automated property appraisal,
 property-value sourcing, or a historical equity/mortgage-balance model.
 
 ## Implementation
@@ -21,10 +21,11 @@ property-value sourcing, or a historical equity/mortgage-balance model.
   - Accessible SVG trend chart with dates and recorded values, no external chart dependency.
   - Date, amount, source and change-from-previous history table.
   - Empty / single-value states, mobile layouts, and latest-100 disclosure.
+  - Per-row **Edit** with a prefilled value, as-of date, source, Save Changes and Cancel.
   - Per-row **Delete** with the amount, date and source shown in a browser confirmation.
 - Keep the existing `Record value estimate` action and POST API unchanged.
-  New observations are appended. Erroneous rows can be permanently deleted
-  after explicit confirmation.
+  New observations are appended. Mistakes can be corrected **in place** via PATCH
+  without creating a new entry, or permanently deleted after explicit confirmation.
 - No SQL schema changes or migration are required: uses
   `dbo.PropertyValuation` and its existing `AsOfDate`, `CreatedAt`, and
   `SourceName` columns.
@@ -32,10 +33,18 @@ property-value sourcing, or a historical equity/mortgage-balance model.
   endpoint removes exactly one selected observation **only when both IDs match**
   the same property. Invalid GUIDs return 400; unauthorized requests return 401;
   missing or wrong-property records return 404. SQL stays parameterized.
+- An authenticated `PATCH /api/properties/[id]/valuations/[valuationId]`
+  endpoint uses the existing strict `valuationInputSchema` and updates the
+  specified row's `EstimatedValue`, `AsOfDate`, and `SourceName` in place.
+  The query is parameterized and property-scoped; the valuation ID and
+  `CreatedAt` do not change. Invalid input/IDs return 400, unauthorized
+  requests return 401, and missing or wrong-property rows return 404.
 - Reads continue server-side inside the existing authorized property-detail page.
-  The client refreshes the page after a successful deletion; calculations and
-  the chart/table use the remaining records. Deleting the latest effective-dated
-  estimate promotes the next latest estimate; deleting the last shows no value.
+  The client refreshes the page after a successful edit or deletion; the equity
+  summary, LTV, chart, change calculations and history use the updated records.
+  Changing a valuation's date can change which estimate is current. Deleting the
+  latest effective-dated estimate promotes the next latest; deleting the last
+  leaves property value unknown.
 
 ## Calculation rules
 
@@ -60,11 +69,12 @@ property-value sourcing, or a historical equity/mortgage-balance model.
 ```powershell
 node --test tests/valuation-history.test.mjs
 node --test tests/valuation-delete-contract.test.mjs
+node --test tests/valuation-edit-contract.test.mjs
 npm run check
 npm run build
 ```
 
-These tests use synthetic data or structural source checks and do not write to Azure SQL. The DELETE endpoint must still be verified manually against a disposable or intentionally erroneous valuation.
+These tests use synthetic data or structural source checks and do not write to Azure SQL. The PATCH and DELETE endpoints must still be verified manually using a disposable or intentionally erroneous valuation.
 
 ## Local acceptance (record results before merging)
 
@@ -79,6 +89,16 @@ These tests use synthetic data or structural source checks and do not write to A
 - [ ] Table sources are the stored sources (owner estimate, appraisal, etc.).
 - [ ] Chart follows actual date spacing and renders on desktop and mobile.
 - [ ] Refresh persists the displayed history; other properties are unaffected.
+- [ ] Clicking **Edit** prefills the selected row's value, date and source.
+- [ ] Clicking **Cancel** after making unsaved edits leaves the record unchanged.
+- [ ] **Save changes** updates the existing valuation in place (no duplicate
+      history entry), and values persist after manual page refresh.
+- [ ] Editing the latest value updates property value, equity, LTV, chart and
+      change calculations; changing its as-of date reorders history correctly.
+- [ ] The edit form rejects invalid zero/negative values, invalid dates and
+      blank sources. The PATCH endpoint returns 400 for invalid inputs and
+      identifiers, 401 for unauthorized requests, and 404 for missing or
+      wrong-property valuation IDs.
 - [ ] Clicking Delete and **Cancel** in the confirmation preserves that row.
 - [ ] Confirming Delete removes only the chosen entry; history, trend and change
       calculations update after page refresh.
@@ -91,7 +111,8 @@ These tests use synthetic data or structural source checks and do not write to A
 - [ ] Unauthorized DELETE returns 401 and does not change data.
 - [ ] Feature-branch CI passes and manual Azure Dev deployment is verified.
 
-**Important test-data precaution:** Deleted valuation observations are
+**Important test-data precaution:** Edits overwrite prior values in place,
+with no in-app version history; deleted valuation observations are
 **permanently removed** from `dbo.PropertyValuation` and cannot be undone via
 the application. US06 backup/restore/audit testing is still open. Do not test
 deletion with valuable historical estimates. Use a disposable test property
@@ -106,7 +127,7 @@ considerations as F02.2.
 ## Not included in F02.3
 
 - Zillow/Redfin/other automated value-provider integrations
-- Editing or soft-correcting historic valuation observations (confirmed deletion is supported)
+- Valuation correction audit trails, version history or undo (Edit and confirmed Delete are supported)
 - Automated periodic valuation collection
 - Historical mortgage balance, interest, or equity reconstruction
 - Portfolio-wide trend analytics, exports, or tax reporting
