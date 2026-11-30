@@ -4,7 +4,9 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { money } from '@/lib/labels.mjs';
 import { forecastPortfolioValues, summarizePortfolio } from '@/lib/portfolio-overview.mjs';
-import type { PortfolioFinanceRow } from '@/lib/portfolio-financials';
+import { forecastPortfolioEquity } from '@/lib/portfolio-equity-forecast.mjs';
+import PortfolioEquityChart from '@/components/PortfolioEquityChart';
+import type { PortfolioFinanceRow, PortfolioMortgageForecastRow } from '@/lib/portfolio-financials';
 
 const asMoney = (value: number | null) => value === null ? 'Not recorded' : money(value);
 const asDate = (value: string | null) => value
@@ -77,8 +79,8 @@ function PortfolioTable({ properties, caption }: { properties: PropertySummary[]
 }
 
 export default function PortfolioFinancialOverview({
-  rows, today,
-}: { rows: PortfolioFinanceRow[]; today: string }) {
+  rows, mortgages, today,
+}: { rows: PortfolioFinanceRow[]; mortgages: PortfolioMortgageForecastRow[]; today: string }) {
   const [scenario, setScenario] = useState<Scenario>('base');
   const [years, setYears] = useState(5);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
@@ -88,6 +90,7 @@ export default function PortfolioFinancialOverview({
     if (text.trim() !== '' && Number.isFinite(Number(text))) rates[id] = Number(text);
   }
   const forecast = forecastPortfolioValues(portfolio.included, years, scenarios[scenario], rates);
+  const equityForecast = forecastPortfolioEquity(portfolio.included, mortgages, today, years, scenarios[scenario], rates);
 
   return (
     <section className="panel portfolio-finance-panel" aria-label="Portfolio financial overview">
@@ -144,8 +147,10 @@ export default function PortfolioFinancialOverview({
       <details className="portfolio-forecast">
         <summary className="portfolio-forecast-summary">Forecast property values</summary>
         <p>
-          Appreciation-only estimates using each property&apos;s latest manually recorded value as today&apos;s baseline.
-          No external valuations, interest calculations, mortgage payoff estimates or future equity projections are included.
+          Project property values using the selected appreciation assumptions, and estimate
+          equity using recorded outstanding loan balances, interest rates and maturity dates.
+          Mortgage principal is modeled using a standard fully amortizing payment schedule,
+          not the recorded PITI amount, which includes taxes and insurance.
         </p>
 
         <div className="portfolio-forecast-controls">
@@ -180,6 +185,11 @@ export default function PortfolioFinancialOverview({
             <span>Modeled value change</span>
             <strong>{asMoney(forecast.growth)}</strong>
           </div>
+          <div>
+            <span>Projected equity in {years} {years === 1 ? 'year' : 'years'}</span>
+            <strong>{asMoney(equityForecast.equity)}</strong>
+            <small>{equityForecast.eligibleCount} of {equityForecast.totalCount} properties with complete mortgage data</small>
+          </div>
         </div>
         {forecast.includedCount > 0 && (
           <p className="portfolio-forecast-footnote">
@@ -188,6 +198,19 @@ export default function PortfolioFinancialOverview({
             Valuation observations can be stale. Scenario assumptions are not market predictions.
           </p>
         )}
+
+        {equityForecast.excluded.length > 0 && (
+          <p className="portfolio-forecast-warning" role="status">
+            Projected equity excludes {equityForecast.excluded.map(p => p.name + ' (' + p.reason + ')').join('; ')}.
+            Add or correct these mortgage details in the property profile to include them.
+          </p>
+        )}
+        {equityForecast.series.length > 0
+          ? <PortfolioEquityChart points={equityForecast.series} />
+          : <p className="portfolio-forecast-warning" role="status">
+              An equity chart requires at least one owned property with a recorded
+              value, current loan balance, interest rate and maturity date.
+            </p>}
 
         {forecast.includedCount > 0 && (
           <details className="portfolio-rate-details">
