@@ -1,5 +1,4 @@
 import 'server-only';
-import sql from 'mssql';
 import { getPool } from '@/lib/db';
 
 /**
