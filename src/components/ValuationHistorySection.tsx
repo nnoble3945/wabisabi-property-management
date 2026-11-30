@@ -74,7 +74,8 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
 
           {plot ? (
             <div className="valuation-chart-wrap" role="region" aria-label="Property valuation trend chart" tabIndex={0}>
-              <svg className="valuation-chart" viewBox="0 0 760 226" role="img"
+              <p className="mobile-chart-hint">Swipe horizontally to explore the chart.</p>
+      <svg className="valuation-chart" viewBox="0 0 760 226" role="img"
                 aria-label={'Recorded property valuation trend from ' + displayDate(plot.startDate) + ' to ' + displayDate(plot.endDate)}>
                 <line className="valuation-chart-grid" x1="74" y1="24" x2="736" y2="24" />
                 <line className="valuation-chart-grid" x1="74" y1="100" x2="736" y2="100" />
