@@ -74,3 +74,16 @@ test('forms and chart containers adapt for touch and narrow screens', () => {
   assert.match(css, /\.portfolio-equity-chart \{ min-width:560px; \}/);
   assert.match(css, /\.portfolio-forecast-results \{ grid-template-columns:minmax\(0,1fr\); \}/);
 });
+
+
+test('chart regions are keyboard-focusable and show swipe guidance on mobile', () => {
+  const valuation = source('../src/components/ValuationHistorySection.tsx');
+  const equity = source('../src/components/PortfolioEquityChart.tsx');
+  for (const chart of [valuation, equity]) {
+    assert.match(chart, /role="region" aria-label="[^"]+chart" tabIndex=\{0\}/);
+    assert.match(chart, /className="mobile-chart-hint">Swipe horizontally to explore the chart/);
+  }
+  const css = source('../src/app/globals.css');
+  assert.match(css, /\.mobile-chart-hint \{ display:none; \}/);
+  assert.match(css, /\.mobile-chart-hint \{ display:block;/);
+});
