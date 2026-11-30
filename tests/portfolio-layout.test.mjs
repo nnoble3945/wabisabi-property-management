@@ -43,3 +43,10 @@ test('equity card and trend chart respond to the same forecast controls, above c
   assert.match(chartComponent, /Estimated equity/);
   assert.match(chartComponent, /Property value/);
 });
+
+test('20-year option is available alongside the existing forecast horizons', () => {
+  const component = source('../src/components/PortfolioFinancialOverview.tsx');
+  for (const year of [1, 5, 10, 20]) {
+    assert.match(component, new RegExp('<option value="' + year + '">' + year + ' years?</option>'));
+  }
+});
