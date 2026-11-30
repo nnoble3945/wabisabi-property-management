@@ -1,17 +1,58 @@
+'use client';
+
+import { useRef, useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 
 export default function Sidebar() {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const pathname = usePathname();
+
+  function closeMenu() {
+    setMenuOpen(false);
+  }
+
   return (
-    <aside className="sidebar">
-      <div className="brand"><div className="brand-symbol">N</div><div><strong>Wabi Sabi</strong><span>PROPERTY MANAGEMENT</span></div></div>
+    <aside className="sidebar" onKeyDown={event => {
+      if (event.key === 'Escape' && menuOpen) {
+        closeMenu();
+        menuButton.current?.focus();
+      }
+    }}>
+      <a className="skip-link" href="#main-content">Skip to main content</a>
+      <div className="sidebar-header">
+        <div className="brand">
+          <div className="brand-symbol" aria-hidden="true">N</div>
+          <div><strong>Wabi Sabi</strong><span>PROPERTY MANAGEMENT</span></div>
+        </div>
+        <button ref={menuButton} className="sidebar-mobile-toggle" type="button"
+          aria-controls="app-navigation" aria-expanded={menuOpen}
+          aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          onClick={() => setMenuOpen(!menuOpen)}>
+          <span aria-hidden="true">{menuOpen ? '✕' : '☰'}</span>
+          <span>{menuOpen ? 'Close' : 'Menu'}</span>
+        </button>
+      </div>
       <div className="sidebar-group">WORKSPACE</div>
-      <nav aria-label="Primary navigation">
-        <Link className="sidebar-link active" href="/">◫ <span>Portfolio Overview</span></Link>
-        <span className="sidebar-link disabled" aria-disabled="true">⌂ <span>Maintenance <small>Next</small></span></span>
-        <span className="sidebar-link disabled" aria-disabled="true">↗ <span>Financials <small>Planned</small></span></span>
-        <span className="sidebar-link disabled" aria-disabled="true">▤ <span>Documents <small>Planned</small></span></span>
+      <nav id="app-navigation" className={'sidebar-nav' + (menuOpen ? ' is-open' : '')}
+        aria-label="Primary navigation">
+        <Link className={'sidebar-link' + (pathname === '/' ? ' active' : '')}
+          href="/" aria-current={pathname === '/' ? 'page' : undefined} onClick={closeMenu}>
+          <span className="sidebar-link-icon" aria-hidden="true">◫</span>
+          <span>Portfolio Overview</span>
+        </Link>
+        <span className="sidebar-link disabled" aria-disabled="true">
+          <span className="sidebar-link-icon" aria-hidden="true">⌂</span><span>Maintenance <small>Planned</small></span>
+        </span>
+        <span className="sidebar-link disabled" aria-disabled="true">
+          <span className="sidebar-link-icon" aria-hidden="true">↗</span><span>Financials <small>Planned</small></span>
+        </span>
+        <span className="sidebar-link disabled" aria-disabled="true">
+          <span className="sidebar-link-icon" aria-hidden="true">▤</span><span>Documents <small>Planned</small></span>
+        </span>
       </nav>
-      <div className="sidebar-footer">PRIVATE PORTFOLIO<br/><span>Release 0.2 · Property Records</span></div>
+      <div className="sidebar-footer">PRIVATE PORTFOLIO<br/><span>Wabi Sabi Property Management</span></div>
     </aside>
   );
 }
