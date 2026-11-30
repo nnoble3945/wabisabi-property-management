@@ -130,5 +130,10 @@ h3 { font-size:16px; margin:0; }
 .valuation-history-table td { padding:12px; vertical-align:middle; border-bottom:1px solid var(--line); }
 .valuation-history-table tbody tr:last-child td { border-bottom:0; }
 .valuation-amount { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.valuation-actions { white-space:nowrap; text-align:right; }
+.valuation-delete-button { background:transparent; border:1px solid #b65a58; border-radius:6px; color:#9e302c; font-size:12px; font-weight:600; cursor:pointer; padding:6px 10px; }
+.valuation-delete-button:hover:not(:disabled) { background:#fff0ef; }
+.valuation-delete-button:focus-visible { outline:2px solid #9e302c; outline-offset:2px; }
+.valuation-delete-button:disabled { cursor:wait; opacity:0.55; }
 .valuation-latest { display:inline-block; margin-left:8px; padding:2px 6px; border-radius:4px; background:#edf2f7; color:#43556d; font-size:10px; font-weight:600; }
 @media(max-width:850px) { .valuation-highlights { grid-template-columns:1fr; } }
