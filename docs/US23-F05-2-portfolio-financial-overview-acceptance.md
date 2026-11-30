@@ -162,6 +162,23 @@ No database changes from these tests.
 - Automated Redfin/Zillow/other licensed estimate ingestion.
 - US06 backup/restore and financial modification auditing.
 
+## Runtime robustness regression
+
+During local verification of the projected-equity extension, a Next.js development
+runtime overlay showed `Cannot read properties of undefined (reading 'filter')`
+when the client component received no `mortgages` prop. The dashboard source
+passes it, and this may occur after mixed client/server changes during Fast Refresh.
+The forecast now treats a missing mortgage prop as unavailable data, not as
+zero outstanding principal. The affected properties are explicitly excluded
+with `active mortgage details unavailable`, rather than crashing the page.
+The focused regression test in `tests/portfolio-equity-forecast.test.mjs`
+covers this case.
+
+Restart `npm run dev` after fetching this fix and confirm that the equity
+projection loads with real property mortgage data. Do not consider a missing-data
+fallback proof of a successful SQL query. Full `npm run check` and `npm run build`
+still require verification.
+
 ## Functional testing note
 
 The owner reported successful initial local functional testing of US23's
