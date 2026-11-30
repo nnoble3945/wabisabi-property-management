@@ -26,7 +26,7 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
   const { rows, latestChange, rangeChange } = buildValuationHistory(valuations);
   const plot = valuationPlot(rows);
 
-  async function removeValuation(valuation: ValuationRecord) {
+  async function removeValuation(valuation: Pick<ValuationRecord, 'ValuationId' | 'AsOfDate' | 'EstimatedValue' | 'SourceName'>) {
     if (deletingId !== null || editingId !== null) return;
     const description = money(valuation.EstimatedValue) + ' dated ' + displayDate(valuation.AsOfDate) +
       ' (' + valuation.SourceName + ')';
