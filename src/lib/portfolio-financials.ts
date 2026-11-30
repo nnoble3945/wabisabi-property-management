@@ -51,3 +51,27 @@ export async function listPortfolioFinances(): Promise<PortfolioFinanceRow[]> {
   `);
   return result.recordset;
 }
+
+/** Active mortgages used for projected principal, not PITI (which includes escrow). */
+export type PortfolioMortgageForecastRow = {
+  MortgageId: string;
+  PropertyId: string;
+  CurrentBalance: number | null;
+  BalanceAsOfDate: string | null;
+  InterestRatePct: number | null;
+  MaturityDate: string | null;
+};
+
+export async function listPortfolioMortgageForecasts(): Promise<PortfolioMortgageForecastRow[]> {
+  const pool = await getPool();
+  const result = await pool.request().query<PortfolioMortgageForecastRow>(`
+    SELECT m.MortgageId, m.PropertyId, m.CurrentBalance,
+      CONVERT(varchar(10), m.BalanceAsOfDate, 23) AS BalanceAsOfDate,
+      m.InterestRatePct,
+      CONVERT(varchar(10), m.MaturityDate, 23) AS MaturityDate
+    FROM dbo.Mortgage AS m
+    INNER JOIN dbo.Property AS p ON p.PropertyId = m.PropertyId AND p.IsActive = 1
+    WHERE m.IsActive = 1;
+  `);
+  return result.recordset;
+}
