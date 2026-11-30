@@ -144,7 +144,7 @@ export default function PortfolioFinancialOverview({
       <div className="portfolio-forecast">
         <h3>Forecast property values</h3>
         <p>
-          Appreciation-only estimates using each property's latest manually recorded value as today's baseline.
+          Appreciation-only estimates using each property&apos;s latest manually recorded value as today&apos;s baseline.
           No external valuations, interest calculations, mortgage payoff estimates or future equity projections are included.
         </p>
 
