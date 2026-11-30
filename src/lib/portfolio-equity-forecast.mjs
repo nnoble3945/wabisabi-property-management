@@ -53,9 +53,13 @@ export function forecastPortfolioEquity(properties, mortgages, today, years, def
   if (!Number.isFinite(defaultRate) || defaultRate < -50 || defaultRate > 50) throw new RangeError('Invalid appreciation');
   const eligible = [];
   const excluded = [];
+  // A client-side Fast Refresh can briefly render a newer forecast component
+  // against an older server-component payload without the mortgages prop.
+  // Show an incomplete forecast rather than crashing the entire dashboard.
+  const activeMortgages = Array.isArray(mortgages) ? mortgages : [];
 
   for (const property of properties) {
-    const loans = mortgages.filter(m => m.PropertyId === property.id);
+    const loans = activeMortgages.filter(m => m.PropertyId === property.id);
     let reason = '';
     if (property.value === null || !Number.isFinite(property.value) || property.value <= 0) {
       reason = 'no recorded property value';
