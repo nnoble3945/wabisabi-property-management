@@ -67,7 +67,7 @@ when an explicit Owned/Prospective field is available.
 ## Value forecast
 
 - UI has selectable annual appreciation assumptions (1%, 3%, 5%) and
-  1-, 5-, and 10-year horizons.
+  1-, 5-, 10-, and 20-year horizons.
 - Optional per-property percentage overrides are available in an
   expandable control. Overrides are temporary UI state, not stored.
 - `ProjectedValue = LatestRecordedValue * (1 + rate)^years`.
@@ -129,7 +129,7 @@ No database changes from these tests.
 - [ ] Any property with acquisition date later than today appears in the
       Prospective section and is excluded from owned totals.
 - [ ] Outdated estimates/balances display the appropriate stale warning.
-- [ ] Selecting 1/3/5% scenarios and 1/5/10 years adjusts projected values.
+- [ ] Selecting 1/3/5% scenarios and 1/5/10/20 years adjusts projected values.
 - [ ] Fourth forecast card shows projected equity and the same scenario changes
       update value, estimated loan principal and equity year by year.
 - [ ] The three-line equity chart shows value, mortgage principal and equity
