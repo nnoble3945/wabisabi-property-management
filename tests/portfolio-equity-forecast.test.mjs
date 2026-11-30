@@ -109,3 +109,14 @@ test('invalid amortization inputs and forecast assumptions throw rather than inv
   assert.throws(()=>forecastPortfolioEquity([],[],'2026-11-29',0,3),RangeError);
   assert.throws(()=>forecastPortfolioEquity([],[],'2026-11-29',10,99),RangeError);
 });
+
+
+test('missing mortgage feed during client refresh does not crash portfolio dashboard', () => {
+  const result = forecastPortfolioEquity(
+    [property('home')], undefined, '2026-11-29', 5, 3,
+  );
+  assert.equal(result.equity, null);
+  assert.deepEqual(result.series, []);
+  assert.equal(result.eligibleCount, 0);
+  assert.equal(result.excluded[0].reason, 'active mortgage details unavailable');
+});
