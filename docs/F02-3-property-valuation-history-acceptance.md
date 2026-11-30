@@ -4,7 +4,7 @@
 
 Expose the dated valuation observations already stored by F02.2 so owners can
 understand how their manually recorded property-value estimates have changed.
-This feature is a read-only historic view, not automated property appraisal,
+This feature is a historical view with a confirmed correction-delete action, not automated property appraisal,
 property-value sourcing, or a historical equity/mortgage-balance model.
 
 ## Implementation
@@ -21,14 +21,21 @@ property-value sourcing, or a historical equity/mortgage-balance model.
   - Accessible SVG trend chart with dates and recorded values, no external chart dependency.
   - Date, amount, source and change-from-previous history table.
   - Empty / single-value states, mobile layouts, and latest-100 disclosure.
+  - Per-row **Delete** with the amount, date and source shown in a browser confirmation.
 - Keep the existing `Record value estimate` action and POST API unchanged.
-  Observations remain **append-only**, as they were in F02.2.
+  New observations are appended. Erroneous rows can be permanently deleted
+  after explicit confirmation.
 - No SQL schema changes or migration are required: uses
   `dbo.PropertyValuation` and its existing `AsOfDate`, `CreatedAt`, and
   `SourceName` columns.
-- No extra browser-accessible endpoint. The read runs server-side inside the
-  existing authenticated property-detail page. Existing property authorization
-  and POST validation remain in force.
+- An authenticated `DELETE /api/properties/[id]/valuations/[valuationId]`
+  endpoint removes exactly one selected observation **only when both IDs match**
+  the same property. Invalid GUIDs return 400; unauthorized requests return 401;
+  missing or wrong-property records return 404. SQL stays parameterized.
+- Reads continue server-side inside the existing authorized property-detail page.
+  The client refreshes the page after a successful deletion; calculations and
+  the chart/table use the remaining records. Deleting the latest effective-dated
+  estimate promotes the next latest estimate; deleting the last shows no value.
 
 ## Calculation rules
 
@@ -36,7 +43,8 @@ property-value sourcing, or a historical equity/mortgage-balance model.
   A later-entered older observation does not override a more current date.
 - When multiple observations have the same as-of date, the latest-created
   observation is shown first (per SQL order). Same-day chart points are shown
-  in entry order.
+  in entry order. If the latest observation is removed, the next most recent
+  observation becomes current.
 - Change amounts use integer cents to avoid floating-point rounding drift.
   Change percentage = (newer estimate - preceding estimate) / preceding estimate.
 - Oldest displayed estimate has no prior comparison. With fewer than two
@@ -70,13 +78,23 @@ These tests use synthetic data and do not write to Azure SQL.
 - [ ] Table sources are the stored sources (owner estimate, appraisal, etc.).
 - [ ] Chart follows actual date spacing and renders on desktop and mobile.
 - [ ] Refresh persists the displayed history; other properties are unaffected.
+- [ ] Clicking Delete and **Cancel** in the confirmation preserves that row.
+- [ ] Confirming Delete removes only the chosen entry; history, trend and change
+      calculations update after page refresh.
+- [ ] Deleting the latest estimate changes current property value, equity and
+      LTV to use the next latest estimate.
+- [ ] Deleting the only estimate leaves an empty history and property value,
+      equity and LTV as `Not recorded` (no fabricated zero).
+- [ ] Deleting a row belonging to another property or a nonexistent row returns
+      404 without changing any values. Invalid GUIDs return 400.
+- [ ] Unauthorized DELETE returns 401 and does not change data.
 - [ ] Feature-branch CI passes and manual Azure Dev deployment is verified.
 
-**Important test-data precaution:** Valuations are append-only in this release.
-Do not enter fabricated estimates into the operational database for testing;
-use actual historical estimates you are willing to retain. For test cases that
-require invented values, rely on unit tests or a disposable test property/data
-set rather than polluting a real property's history.
+**Important test-data precaution:** Deleted valuation observations are
+**permanently removed** from `dbo.PropertyValuation` and cannot be undone via
+the application. US06 backup/restore/audit testing is still open. Do not test
+deletion with valuable historical estimates. Use a disposable test property
+or a deliberately erroneous row that you intend to remove.
 
 ## Security / recovery follow-up
 
@@ -87,7 +105,7 @@ considerations as F02.2.
 ## Not included in F02.3
 
 - Zillow/Redfin/other automated value-provider integrations
-- Editing/deleting or soft-correcting historic valuation observations
+- Editing or soft-correcting historic valuation observations (confirmed deletion is supported)
 - Automated periodic valuation collection
 - Historical mortgage balance, interest, or equity reconstruction
 - Portfolio-wide trend analytics, exports, or tax reporting
