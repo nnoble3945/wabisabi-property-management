@@ -106,3 +106,46 @@ h3 { font-size:16px; margin:0; }
   .finance-actions { display:block; }
   .finance-stats strong { font-size:18px; }
 }
+
+
+/* F02.3 Property valuation history */
+.valuation-history-panel { max-width:960px; margin-top:18px; }
+.valuation-highlights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:20px 0; }
+.valuation-highlights > div { background:#f5f8fc; border:1px solid var(--line); border-radius:9px; padding:15px; }
+.valuation-highlights span { display:block; font-size:11px; font-weight:600; color:#728095; margin-bottom:8px; }
+.valuation-highlights strong { display:block; font-size:17px; overflow-wrap:anywhere; }
+.valuation-chart-wrap { margin:12px 0 24px; }
+.valuation-chart { display:block; width:100%; height:auto; }
+.valuation-chart-grid { stroke:#dfe7f0; stroke-width:1; }
+.valuation-chart-line { fill:none; stroke:#2260a8; stroke-width:3; stroke-linecap:round; stroke-linejoin:round; }
+.valuation-chart-dot { fill:#fff; stroke:#2260a8; stroke-width:2.5; }
+.valuation-chart-label { font-size:11px; fill:#67778b; }
+.valuation-chart-date { font-size:12px; fill:#67778b; }
+.valuation-disclaimer { color:#64748b; font-size:12px; line-height:1.6; margin:12px 0; }
+.valuation-empty { margin-top:16px; }
+.valuation-history-table-wrap { max-width:100%; overflow-x:auto; }
+.valuation-history-table { width:100%; min-width:620px; border-collapse:collapse; text-align:left; font-size:13px; }
+.valuation-history-table caption { caption-side:top; text-align:left; color:#64748b; font-size:12px; margin-bottom:10px; }
+.valuation-history-table th { padding:11px 12px; color:#64748b; font-size:11px; font-weight:700; background:#f5f8fc; border-bottom:1px solid var(--line); }
+.valuation-history-table td { padding:12px; vertical-align:middle; border-bottom:1px solid var(--line); }
+.valuation-history-table tbody tr:last-child td { border-bottom:0; }
+.valuation-amount { font-variant-numeric:tabular-nums; white-space:nowrap; }
+.valuation-actions { white-space:nowrap; text-align:right; }
+.valuation-delete-button { background:transparent; border:1px solid #b65a58; border-radius:6px; color:#9e302c; font-size:12px; font-weight:600; cursor:pointer; padding:6px 10px; }
+.valuation-delete-button:hover:not(:disabled) { background:#fff0ef; }
+.valuation-delete-button:focus-visible { outline:2px solid #9e302c; outline-offset:2px; }
+.valuation-delete-button:disabled { cursor:wait; opacity:0.55; }
+
+.valuation-edit-button { background:transparent; border:1px solid #8a9bb0; border-radius:6px; color:#305476; font-size:12px; font-weight:600; cursor:pointer; padding:6px 10px; margin-right:6px; }
+.valuation-edit-button:hover:not(:disabled) { background:#e7eff8; }
+.valuation-edit-button:focus-visible { outline:2px solid #305476; outline-offset:2px; }
+.valuation-edit-button:disabled { cursor:not-allowed; opacity:0.55; }
+.valuation-edit-row td { background:#f5f8fc; padding:14px; }
+.valuation-edit-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; }
+.valuation-edit-fields label { display:flex; flex-direction:column; gap:6px; color:#53657c; font-size:12px; font-weight:600; }
+.valuation-edit-fields input { width:100%; min-height:38px; box-sizing:border-box; padding:8px 10px; background:#fff; color:#1d2a3f; border:1px solid #bfcbd8; border-radius:6px; font:inherit; font-size:14px; }
+.valuation-edit-fields input:focus-visible { outline:2px solid #2260a8; outline-offset:1px; }
+.valuation-edit-actions { display:flex; gap:12px; align-items:center; margin-top:14px; }
+@media(max-width:850px) { .valuation-edit-fields { grid-template-columns:1fr; } }
+.valuation-latest { display:inline-block; margin-left:8px; padding:2px 6px; border-radius:4px; background:#edf2f7; color:#43556d; font-size:10px; font-weight:600; }
+@media(max-width:850px) { .valuation-highlights { grid-template-columns:1fr; } }

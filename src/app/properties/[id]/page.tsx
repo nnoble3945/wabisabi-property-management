@@ -5,7 +5,8 @@ import RetryDatabaseButton from '@/components/RetryDatabaseButton';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import CreatePropertyForm from '@/components/CreatePropertyForm';
 import MortgageEquitySection from '@/components/MortgageEquitySection';
-import { listMortgages, getLatestValuation, type MortgageRecord, type ValuationRecord } from '@/lib/finances';
+import ValuationHistorySection from '@/components/ValuationHistorySection';
+import { listMortgages, listValuations, type MortgageRecord, type ValuationRecord } from '@/lib/finances';
 import { isAuthorized } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { getProperty } from '@/lib/properties';
@@ -34,10 +35,10 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
   }
   if (!property) notFound();
   let mortgages: MortgageRecord[] = [];
-  let valuation: ValuationRecord | null = null;
+  let valuations: ValuationRecord[] = [];
   let financeError = false;
   try {
-    [mortgages, valuation] = await Promise.all([listMortgages(id), getLatestValuation(id)]);
+    [mortgages, valuations] = await Promise.all([listMortgages(id), listValuations(id)]);
   } catch (error) {
     console.error('Mortgage and equity data error', error);
     financeError = true;
@@ -89,7 +90,10 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
               <p>Check that sql/002_mortgage_equity.sql has been applied, and review the server logs.</p>
               <RetryDatabaseButton />
             </div>
-          : <MortgageEquitySection propertyId={id} mortgages={mortgages} valuation={valuation} />
+          : <>
+              <MortgageEquitySection propertyId={id} mortgages={mortgages} valuation={valuations[0] ?? null} />
+              <ValuationHistorySection propertyId={id} valuations={valuations} />
+            </>
         }
         <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
       </main>

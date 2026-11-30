@@ -94,6 +94,25 @@ export async function editMortgage(propertyId: string, mortgageId: string, data:
   return result.recordset[0] ?? null;
 }
 
+/**
+ * Latest 100 recorded estimates, newest as-of date first. Same-day estimates
+ * remain in insertion order (newest first) so corrections can be distinguished.
+ * This is a read-only view; recording estimates remains append-only.
+ */
+export async function listValuations(propertyId: string): Promise<ValuationRecord[]> {
+  const pool = await getPool();
+  const result = await pool.request()
+    .input('PropertyId', sql.UniqueIdentifier, propertyId)
+    .query<ValuationRecord>(`
+      SELECT TOP (100) ValuationId, PropertyId, EstimatedValue,
+        CONVERT(varchar(10), AsOfDate, 23) AS AsOfDate, SourceName
+      FROM dbo.PropertyValuation
+      WHERE PropertyId = @PropertyId
+      ORDER BY AsOfDate DESC, CreatedAt DESC, ValuationId DESC
+    `);
+  return result.recordset;
+}
+
 export async function getLatestValuation(propertyId: string): Promise<ValuationRecord | null> {
   const pool = await getPool();
   const result = await pool.request()
@@ -126,4 +145,52 @@ export async function recordValuation(propertyId: string, data: ValuationInput):
       WHERE ValuationId IN (SELECT ValuationId FROM @Created);
     `);
   return result.recordset[0];
+}
+
+/**
+ * Correct an existing valuation without creating a new historical observation.
+ * The property and valuation IDs are both required to prevent cross-property
+ * writes. Keep CreatedAt untouched; a correction is not a new observation.
+ */
+export async function editValuation(
+  propertyId: string, valuationId: string, data: ValuationInput,
+): Promise<ValuationRecord | null> {
+  const pool = await getPool();
+  const result = await pool.request()
+    .input('PropertyId', sql.UniqueIdentifier, propertyId)
+    .input('ValuationId', sql.UniqueIdentifier, valuationId)
+    .input('AsOfDate', sql.Date, sqlDate(data.asOfDate))
+    .input('EstimatedValue', sql.Decimal(19, 2), data.estimatedValue)
+    .input('SourceName', sql.NVarChar(100), data.sourceName)
+    .query<ValuationRecord>(`
+      DECLARE @Updated TABLE (ValuationId uniqueidentifier);
+      UPDATE dbo.PropertyValuation
+      SET EstimatedValue = @EstimatedValue,
+          AsOfDate = @AsOfDate,
+          SourceName = @SourceName
+      OUTPUT INSERTED.ValuationId INTO @Updated
+      WHERE PropertyId = @PropertyId AND ValuationId = @ValuationId;
+
+      SELECT ValuationId, PropertyId, EstimatedValue,
+        CONVERT(varchar(10), AsOfDate, 23) AS AsOfDate, SourceName
+      FROM dbo.PropertyValuation
+      WHERE ValuationId IN (SELECT ValuationId FROM @Updated);
+    `);
+  return result.recordset[0] ?? null;
+}
+
+/**
+ * Permanently remove a mistaken valuation observation on this property only.
+ * Callers must authorize requests before reaching this function.
+ */
+export async function deleteValuation(propertyId: string, valuationId: string): Promise<boolean> {
+  const pool = await getPool();
+  const result = await pool.request()
+    .input('PropertyId', sql.UniqueIdentifier, propertyId)
+    .input('ValuationId', sql.UniqueIdentifier, valuationId)
+    .query(`
+      DELETE FROM dbo.PropertyValuation
+      WHERE PropertyId = @PropertyId AND ValuationId = @ValuationId;
+    `);
+  return result.rowsAffected[0] === 1;
 }
