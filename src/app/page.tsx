@@ -48,15 +48,15 @@ export default async function Dashboard() {
         {!configured && <div className="notice"><strong>Azure SQL setup required</strong><p>The interface is working, but the database is not connected. Set AZURE_SQL_SERVER and AZURE_SQL_DATABASE after provisioning Azure SQL, then run sql/001_init.sql.</p></div>}
         {dbError === 'transient' && <div className="notice" role="status"><strong>Database temporarily unavailable</strong><p>Azure SQL may be resuming after inactivity. Temporary connection failures are retried automatically. Please try again shortly.</p><RetryDatabaseButton /></div>}
         {dbError === 'permanent' && <div className="notice error" role="alert"><strong>Database connection or schema error</strong><p>Check Azure credentials, firewall/network access, database user permissions, and whether sql/001_init.sql has run. Server logs contain the technical detail.</p></div>}
-        {configured && !dbError && (financeError
-          ? <div className="notice error" role="alert"><strong>Portfolio financial information unavailable</strong><p>Property records are still accessible. Check the SQL connection, required mortgage/valuation columns, and server logs.</p><RetryDatabaseButton /></div>
-          : <PortfolioFinancialOverview rows={finances} today={new Date().toISOString().slice(0, 10)} />)}
         <section className="panel property-panel"><div className="panel-heading"><div><h2>Property portfolio</h2><p>Manage your primary home, long-term rental, and cabin.</p></div>{configured && !dbError && <CreatePropertyForm />}</div>
           <div className="property-list">
             {properties.map((p) => <div className="property" key={p.PropertyId}><div className="property-icon">{iconFor(p.PropertyType)}</div><div className="property-details"><Link className="property-name-link" href={`/properties/${p.PropertyId}`}>{p.Name}</Link><span>{p.AddressLine1}, {p.City}, {p.State} {p.PostalCode}</span></div><span className="type-pill">{getPropertyTypeLabel(p.PropertyType)}</span></div>)}
             {properties.length === 0 && !dbError && <div className="empty-state"><div className="empty-icon">⌂</div><strong>No properties added yet</strong><p>{configured && !dbError ? 'Create your first property to start building your portfolio.' : 'Configure Azure SQL to begin storing property records.'}</p></div>}
           </div>
         </section>
+        {configured && !dbError && (financeError
+          ? <div className="notice error" role="alert"><strong>Portfolio financial information unavailable</strong><p>Property records are still accessible. Check the SQL connection, required mortgage/valuation columns, and server logs.</p><RetryDatabaseButton /></div>
+          : <PortfolioFinancialOverview rows={finances} today={new Date().toISOString().slice(0, 10)} />)}
         <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
       </main>
     </div>
