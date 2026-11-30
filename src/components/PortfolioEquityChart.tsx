@@ -43,6 +43,7 @@ export default function PortfolioEquityChart({
           <span key={line.key} className={'portfolio-equity-legend-' + line.key}>{line.label}</span>
         ))}
       </div>
+      <p className="mobile-chart-hint">Swipe horizontally to explore the chart.</p>
       <svg className="portfolio-equity-chart" viewBox={'0 0 ' + width + ' 264'} role="img"
         aria-label={'Projected portfolio property value, mortgage principal, and equity from today through year ' + maxYear}>
         <title>{`Portfolio financial forecast over ${maxYear} years`}</title>
