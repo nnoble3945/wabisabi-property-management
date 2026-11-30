@@ -51,7 +51,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
   return (
     <div className="app-shell">
       <Sidebar />
-      <main className="content">
+      <main id="main-content" className="content">
         <div className="topbar">
           <Link className="property-back-link" href="/">Wabi Sabi / Portfolio</Link>
           <span className="user-pill">PRIVATE ACCOUNT</span>
