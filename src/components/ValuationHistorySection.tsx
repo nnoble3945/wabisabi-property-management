@@ -1,3 +1,7 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import type { ValuationRecord } from '@/lib/finances';
 import { money } from '@/lib/labels.mjs';
 import { buildValuationHistory, valuationPlot } from '@/lib/valuation-history.mjs';
@@ -13,9 +17,38 @@ function displayChange(change: { amount: number; percent: number } | null) {
   return prefix + money(change.amount) + ' (' + (change.percent > 0 ? '+' : '') + change.percent.toFixed(2) + '%)';
 }
 
-export default function ValuationHistorySection({ valuations }: { valuations: ValuationRecord[] }) {
+export default function ValuationHistorySection({ propertyId, valuations }: { propertyId: string; valuations: ValuationRecord[] }) {
+  const router = useRouter();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const { rows, latestChange, rangeChange } = buildValuationHistory(valuations);
   const plot = valuationPlot(rows);
+
+  async function removeValuation(valuation: ValuationRecord) {
+    if (deletingId !== null) return;
+    const description = money(valuation.EstimatedValue) + ' dated ' + displayDate(valuation.AsOfDate) +
+      ' (' + valuation.SourceName + ')';
+    if (!window.confirm('Permanently delete the ' + description + ' valuation? This cannot be undone.')) return;
+
+    setDeletingId(valuation.ValuationId);
+    setDeleteError(null);
+    try {
+      const response = await fetch(
+        '/api/properties/' + encodeURIComponent(propertyId) +
+        '/valuations/' + encodeURIComponent(valuation.ValuationId),
+        { method: 'DELETE' },
+      );
+      if (!response.ok) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error ?? 'Unable to delete this valuation');
+      }
+      router.refresh();
+    } catch (error) {
+      setDeleteError(error instanceof Error ? error.message : 'Unable to delete this valuation');
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   return (
     <section className="panel valuation-history-panel">
@@ -25,6 +58,7 @@ export default function ValuationHistorySection({ valuations }: { valuations: Va
           <p>Track manually recorded market value estimates over time, including their dates and sources.</p>
         </div>
       </div>
+      {deleteError && <p className="error" role="alert">{deleteError}</p>}
 
       {rows.length === 0 ? (
         <p className="valuation-empty">No value estimates recorded yet. Use “Record value estimate” in Mortgages & estimated equity to start a history.</p>
@@ -67,7 +101,7 @@ export default function ValuationHistorySection({ valuations }: { valuations: Va
             <table className="valuation-history-table">
               <caption>Recorded valuation observations (newest effective date first)</caption>
               <thead>
-                <tr><th scope="col">As of</th><th scope="col">Estimated value</th><th scope="col">Source</th><th scope="col">Change from prior</th></tr>
+                <tr><th scope="col">As of</th><th scope="col">Estimated value</th><th scope="col">Source</th><th scope="col">Change from prior</th><th scope="col">Actions</th></tr>
               </thead>
               <tbody>
                 {rows.map((row, index) => (
@@ -76,6 +110,14 @@ export default function ValuationHistorySection({ valuations }: { valuations: Va
                     <td className="valuation-amount">{money(row.EstimatedValue)}</td>
                     <td>{row.SourceName}</td>
                     <td className="valuation-amount">{displayChange(row.change)}</td>
+                    <td className="valuation-actions">
+                      <button type="button" className="valuation-delete-button"
+                        disabled={deletingId !== null}
+                        onClick={() => void removeValuation(row)}
+                        aria-label={'Delete valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
+                        {deletingId === row.ValuationId ? 'Deleting…' : 'Delete'}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -84,7 +126,7 @@ export default function ValuationHistorySection({ valuations }: { valuations: Va
           <p className="valuation-disclaimer">
             {rows.length === 100 ? 'Displaying the latest 100 estimates. Changes are calculated only across these records. ' : ''}
             Changes compare consecutive recorded estimates; they do not account for appreciation between unrecorded dates.
-            New estimates are appended, and the latest as-of date determines the value used in the equity summary.
+            New estimates are recorded in history, and the latest as-of date determines the value used in the equity summary. Deleted estimates are permanently removed.
           </p>
         </>
       )}
