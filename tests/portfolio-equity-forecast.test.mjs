@@ -120,3 +120,16 @@ test('missing mortgage feed during client refresh does not crash portfolio dashb
   assert.equal(result.eligibleCount, 0);
   assert.equal(result.excluded[0].reason, 'active mortgage details unavailable');
 });
+
+test('20-year forecast updates annual chart through year 20 and pays down maturing loans', () => {
+  const forecast = forecastPortfolioEquity(
+    [property('home')],
+    [mortgage('home', { MaturityDate: '2041-11-29' })],
+    '2026-11-29', 20, 3,
+  );
+  assert.equal(forecast.series.length, 21);
+  assert.equal(forecast.series[20].year, 20);
+  assert.equal(forecast.series[20].principal, 0);
+  assert.equal(forecast.equity, forecast.series[20].value);
+  assert.ok(forecast.series[20].value > forecast.series[10].value);
+});
