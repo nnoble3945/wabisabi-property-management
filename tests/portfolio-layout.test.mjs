@@ -50,3 +50,10 @@ test('20-year option is available alongside the existing forecast horizons', () 
     assert.match(component, new RegExp('<option value="' + year + '">' + year + ' years?</option>'));
   }
 });
+
+test('SVG chart title and description use one text child to avoid React hydration mismatch', () => {
+  const chart = source('../src/components/PortfolioEquityChart.tsx');
+  assert.match(chart, /<title>\{\`Portfolio financial forecast over \$\{maxYear\} years\`\}<\/title>/);
+  assert.match(chart, /<desc>\{\`Each line charts[^\n]*\`\}<\/desc>/);
+  assert.doesNotMatch(chart, /<title>Portfolio financial forecast over \{maxYear\} years<\/title>/);
+});
