@@ -146,3 +146,19 @@ export async function recordValuation(propertyId: string, data: ValuationInput):
     `);
   return result.recordset[0];
 }
+
+/**
+ * Permanently remove a mistaken valuation observation on this property only.
+ * Callers must authorize requests before reaching this function.
+ */
+export async function deleteValuation(propertyId: string, valuationId: string): Promise<boolean> {
+  const pool = await getPool();
+  const result = await pool.request()
+    .input('PropertyId', sql.UniqueIdentifier, propertyId)
+    .input('ValuationId', sql.UniqueIdentifier, valuationId)
+    .query(`
+      DELETE FROM dbo.PropertyValuation
+      WHERE PropertyId = @PropertyId AND ValuationId = @ValuationId;
+    `);
+  return result.rowsAffected[0] === 1;
+}
