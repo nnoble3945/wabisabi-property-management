@@ -1,11 +1,13 @@
 import { redirect } from 'next/navigation';
 import CreatePropertyForm from '@/components/CreatePropertyForm';
 import Sidebar from '@/components/Sidebar';
+import PortfolioFinancialOverview from '@/components/PortfolioFinancialOverview';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { isAuthorized } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
+import { listPortfolioFinances, listPortfolioMortgageForecasts, type PortfolioFinanceRow, type PortfolioMortgageForecastRow } from '@/lib/portfolio-financials';
 import { getPropertyTypeLabel } from '@/lib/labels.mjs';
 import Link from "next/link";
 
@@ -20,10 +22,17 @@ export default async function Dashboard() {
 
   const configured = databaseConfigured();
   let properties: PropertyRecord[] = [];
+  let finances: PortfolioFinanceRow[] = [];
+  let forecastMortgages: PortfolioMortgageForecastRow[] = [];
+  let financeError = false;
   let dbError: 'transient' | 'permanent' | null = null;
   if (configured) {
     try { properties = await listProperties(); }
     catch (error) { console.error('Dashboard data error', error); dbError = isTransientSqlError(error) ? 'transient' : 'permanent'; }
+    if (!dbError) {
+      try { [finances, forecastMortgages] = await Promise.all([listPortfolioFinances(), listPortfolioMortgageForecasts()]); }
+      catch (error) { console.error('Portfolio finance data error', error); financeError = true; }
+    }
   }
 
   return (
@@ -46,6 +55,9 @@ export default async function Dashboard() {
             {properties.length === 0 && !dbError && <div className="empty-state"><div className="empty-icon">⌂</div><strong>No properties added yet</strong><p>{configured && !dbError ? 'Create your first property to start building your portfolio.' : 'Configure Azure SQL to begin storing property records.'}</p></div>}
           </div>
         </section>
+        {configured && !dbError && (financeError
+          ? <div className="notice error" role="alert"><strong>Portfolio financial information unavailable</strong><p>Property records are still accessible. Check the SQL connection, required mortgage/valuation columns, and server logs.</p><RetryDatabaseButton /></div>
+          : <PortfolioFinancialOverview rows={finances} mortgages={forecastMortgages} today={new Date().toISOString().slice(0, 10)} />)}
         <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
       </main>
     </div>
