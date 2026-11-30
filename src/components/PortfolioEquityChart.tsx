@@ -45,12 +45,8 @@ export default function PortfolioEquityChart({
       </div>
       <svg className="portfolio-equity-chart" viewBox={'0 0 ' + width + ' 264'} role="img"
         aria-label={'Projected portfolio property value, mortgage principal, and equity from today through year ' + maxYear}>
-        <title>Portfolio financial forecast over {maxYear} years</title>
-        <desc>
-          Each line charts the total for the properties with both a valuation and complete
-          mortgage forecast data, under the selected appreciation assumptions.
-          Starting equity: {money(points[0].equity)}. Final equity: {money(points[points.length - 1].equity)}.
-        </desc>
+        <title>{`Portfolio financial forecast over ${maxYear} years`}</title>
+        <desc>{`Each line charts the total for properties with a valuation and complete mortgage forecast data, under the selected appreciation assumptions. Starting equity: ${money(points[0].equity)}. Final equity: ${money(points[points.length - 1].equity)}.`}</desc>
         {grid.map((amount, index) => (
           <g key={index}>
             <line className="portfolio-equity-grid-line" x1={left} y1={scaleY(amount)} x2={right} y2={scaleY(amount)} />
