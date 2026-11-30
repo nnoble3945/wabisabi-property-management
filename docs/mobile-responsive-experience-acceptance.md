@@ -12,6 +12,11 @@ work item to the draft PR when its ID is available.
 
 ## Implementation
 
+- At desktop widths (851px and up), the left navigation stays visible
+  while scrolling the portfolio or property details. It occupies the viewport
+  height, is sticky to the top, and has no separate scroll bar.
+- Below 851px, the sidebar returns to normal document flow with its
+  interactive mobile menu; it does not trap scrolling or overlay page content.
 - Converted `Sidebar` to an interactive client component with a mobile
   Menu/Close toggle; its `aria-expanded` and `aria-controls` values reflect
   menu state. Closing via Escape returns focus to the toggle; navigation
@@ -57,6 +62,11 @@ real browser and device testing. No database data is modified by these tests.
       focus to its trigger, and has the correct expanded state.
 - [ ] The skip link moves keyboard focus/navigation to main content.
 - [ ] Desktop sidebar remains visible and usable at widths over 850px.
+- [ ] On a long desktop Portfolio Overview or property page, scroll to the
+      bottom and confirm the sidebar never moves, scrolls independently, or
+      obscures the content. Main page scrolling works normally.
+- [ ] At 850px wide or narrower, the sidebar and opened mobile menu flow with
+      the page and remain navigable without a fixed or clipped sidebar.
 - [ ] **Portfolio Overview** property list and financial summary cards
       fit portrait without horizontal scrolling of the overall page.
 - [ ] Portfolio finance values/debt/equity/LTV are readable in mobile
