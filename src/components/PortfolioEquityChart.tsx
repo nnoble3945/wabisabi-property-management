@@ -36,7 +36,7 @@ export default function PortfolioEquityChart({
   const ticks = [...new Set([0, Math.floor(maxYear / 2), maxYear])];
 
   return (
-    <div className="portfolio-equity-chart-block">
+    <div className="portfolio-equity-chart-block" role="region" aria-label="Projected portfolio equity chart" tabIndex={0}>
       <h4>Projected portfolio value, principal and equity</h4>
       <div className="portfolio-equity-legend" aria-hidden="true">
         {lines.map(line => (
