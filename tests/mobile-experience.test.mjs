@@ -87,3 +87,12 @@ test('chart regions are keyboard-focusable and show swipe guidance on mobile', (
   assert.match(css, /\.mobile-chart-hint \{ display:none; \}/);
   assert.match(css, /\.mobile-chart-hint \{ display:block;/);
 });
+
+
+test('desktop sidebar remains fixed in view without its own scroll while page content scrolls', () => {
+  const css = source('../src/app/globals.css');
+  assert.match(css, /@media \(min-width:851px\) \{\s*\.sidebar \{/);
+  assert.match(css, /\.sidebar \{\s*position:sticky;\s*top:0;\s*align-self:flex-start;\s*height:100vh;\s*height:100dvh;\s*overflow:hidden;/);
+  assert.match(css, /@media \(max-width:850px\) \{\s*\.sidebar \{ position:relative; z-index:10; height:auto; max-height:none; overflow:visible; align-self:stretch; \}/);
+  assert.doesNotMatch(css, /\.sidebar \{[^}]*overflow-y:auto/);
+});
