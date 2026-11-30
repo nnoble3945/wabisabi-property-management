@@ -185,3 +185,21 @@ The owner reported successful initial local functional testing of US23's
 portfolio overview before the card-order and forecast-disclosure UI refinements.
 After these changes, rerun the automated checks and perform the targeted layout
 and disclosure smoke tests above before merging/deploying.
+
+
+## SVG hydration warning correction (pre-merge)
+
+After local business-function testing passed, Next.js displayed a recoverable
+hydration mismatch pointing to the chart SVG title in
+`PortfolioEquityChart.tsx`. The SVG `<title>` combined literal text with
+`{maxYear}`, which React treated as multiple children instead of the single
+text child expected by that element. The SVG `<title>` and `<desc>` now each
+receive one interpolated string expression. Chart values and financial
+calculations are unchanged.
+
+- [ ] Restart local development server and hard-refresh the portfolio page.
+- [ ] Expand the forecast and change horizons/scenarios; confirm the chart
+      displays without a `title` warning or hydration mismatch.
+- [ ] Run full `npm run check` and `npm run build` on the latest commit.
+- [ ] Confirm Azure DevOps CI checks pass before merging PR #6.
+
