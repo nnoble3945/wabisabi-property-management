@@ -94,6 +94,25 @@ export async function editMortgage(propertyId: string, mortgageId: string, data:
   return result.recordset[0] ?? null;
 }
 
+/**
+ * Latest 100 recorded estimates, newest as-of date first. Same-day estimates
+ * remain in insertion order (newest first) so corrections can be distinguished.
+ * This is a read-only view; recording estimates remains append-only.
+ */
+export async function listValuations(propertyId: string): Promise<ValuationRecord[]> {
+  const pool = await getPool();
+  const result = await pool.request()
+    .input('PropertyId', sql.UniqueIdentifier, propertyId)
+    .query<ValuationRecord>(`
+      SELECT TOP (100) ValuationId, PropertyId, EstimatedValue,
+        CONVERT(varchar(10), AsOfDate, 23) AS AsOfDate, SourceName
+      FROM dbo.PropertyValuation
+      WHERE PropertyId = @PropertyId
+      ORDER BY AsOfDate DESC, CreatedAt DESC, ValuationId DESC
+    `);
+  return result.recordset;
+}
+
 export async function getLatestValuation(propertyId: string): Promise<ValuationRecord | null> {
   const pool = await getPool();
   const result = await pool.request()
