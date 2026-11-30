@@ -1,8 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ValuationRecord } from '@/lib/finances';
+import ValuationEditRow from '@/components/ValuationEditRow';
 import { money } from '@/lib/labels.mjs';
 import { buildValuationHistory, valuationPlot } from '@/lib/valuation-history.mjs';
 
@@ -20,12 +21,13 @@ function displayChange(change: { amount: number; percent: number } | null) {
 export default function ValuationHistorySection({ propertyId, valuations }: { propertyId: string; valuations: ValuationRecord[] }) {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const { rows, latestChange, rangeChange } = buildValuationHistory(valuations);
   const plot = valuationPlot(rows);
 
   async function removeValuation(valuation: ValuationRecord) {
-    if (deletingId !== null) return;
+    if (deletingId !== null || editingId !== null) return;
     const description = money(valuation.EstimatedValue) + ' dated ' + displayDate(valuation.AsOfDate) +
       ' (' + valuation.SourceName + ')';
     if (!window.confirm('Permanently delete the ' + description + ' valuation? This cannot be undone.')) return;
@@ -105,20 +107,36 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
               </thead>
               <tbody>
                 {rows.map((row, index) => (
-                  <tr key={row.ValuationId}>
-                    <td>{displayDate(row.AsOfDate)}{index === 0 ? <span className="valuation-latest">Latest</span> : null}</td>
-                    <td className="valuation-amount">{money(row.EstimatedValue)}</td>
-                    <td>{row.SourceName}</td>
-                    <td className="valuation-amount">{displayChange(row.change)}</td>
-                    <td className="valuation-actions">
-                      <button type="button" className="valuation-delete-button"
-                        disabled={deletingId !== null}
-                        onClick={() => void removeValuation(row)}
-                        aria-label={'Delete valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
-                        {deletingId === row.ValuationId ? 'Deleting…' : 'Delete'}
-                      </button>
-                    </td>
-                  </tr>
+                  <Fragment key={row.ValuationId}>
+                    <tr>
+                      <td>{displayDate(row.AsOfDate)}{index === 0 ? <span className="valuation-latest">Latest</span> : null}</td>
+                      <td className="valuation-amount">{money(row.EstimatedValue)}</td>
+                      <td>{row.SourceName}</td>
+                      <td className="valuation-amount">{displayChange(row.change)}</td>
+                      <td className="valuation-actions">
+                        <button type="button" className="valuation-edit-button"
+                          disabled={deletingId !== null || editingId !== null}
+                          onClick={() => setEditingId(row.ValuationId)}
+                          aria-label={'Edit valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
+                          Edit
+                        </button>
+                        <button type="button" className="valuation-delete-button"
+                          disabled={deletingId !== null || editingId !== null}
+                          onClick={() => void removeValuation(row)}
+                          aria-label={'Delete valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
+                          {deletingId === row.ValuationId ? 'Deleting…' : 'Delete'}
+                        </button>
+                      </td>
+                    </tr>
+                    {editingId === row.ValuationId && (
+                      <ValuationEditRow
+                        propertyId={propertyId}
+                        valuation={row}
+                        onCancel={() => setEditingId(null)}
+                        onSaved={() => { setEditingId(null); router.refresh(); }}
+                      />
+                    )}
+                  </Fragment>
                 ))}
               </tbody>
             </table>
