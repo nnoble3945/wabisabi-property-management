@@ -168,6 +168,7 @@ export default function PortfolioFinancialOverview({
               <option value="1">1 year</option>
               <option value="5">5 years</option>
               <option value="10">10 years</option>
+              <option value="20">20 years</option>
             </select>
           </label>
         </div>
