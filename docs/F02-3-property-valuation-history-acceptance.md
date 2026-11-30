@@ -59,11 +59,12 @@ property-value sourcing, or a historical equity/mortgage-balance model.
 
 ```powershell
 node --test tests/valuation-history.test.mjs
+node --test tests/valuation-delete-contract.test.mjs
 npm run check
 npm run build
 ```
 
-These tests use synthetic data and do not write to Azure SQL.
+These tests use synthetic data or structural source checks and do not write to Azure SQL. The DELETE endpoint must still be verified manually against a disposable or intentionally erroneous valuation.
 
 ## Local acceptance (record results before merging)
 
