@@ -92,7 +92,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
             </div>
           : <>
               <MortgageEquitySection propertyId={id} mortgages={mortgages} valuation={valuations[0] ?? null} />
-              <ValuationHistorySection valuations={valuations} />
+              <ValuationHistorySection propertyId={id} valuations={valuations} />
             </>
         }
         <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
