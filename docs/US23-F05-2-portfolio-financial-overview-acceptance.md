@@ -53,6 +53,14 @@ heuristic. Confirm acquisition dates on property records. Properties with
 a missing acquisition date are currently treated as included; revisit
 when an explicit Owned/Prospective field is available.
 
+## Dashboard presentation
+
+- Display **Property portfolio** above **Portfolio financial overview** on the home page.
+- Inside the financial overview card, **Forecast property values** is a native
+  collapsible section, **closed by default**. The user can expand it to view
+  the existing scenario controls and results; collapsed state shows its title.
+- Maintain keyboard access and visible focus indication on the disclosure.
+
 ## Value forecast
 
 - UI has selectable annual appreciation assumptions (1%, 3%, 5%) and
@@ -71,6 +79,7 @@ when an explicit Owned/Prospective field is available.
 
 ```powershell
 node --test tests/portfolio-overview.test.mjs
+node --test tests/portfolio-layout.test.mjs
 npm run check
 npm run build
 ```
@@ -79,6 +88,11 @@ No database changes from these tests.
 
 ## Manual acceptance (before merge)
 
+- [ ] Property portfolio appears **before** Portfolio financial overview.
+- [ ] Forecast property values is **collapsed by default**; clicking its title
+      expands and collapses the scenario inputs/results without changing figures.
+- [ ] The forecast disclosure is keyboard-operable with visible focus on desktop
+      and usable on a narrow/mobile viewport.
 - [ ] Primary residence and long-term rental display their latest saved
       values and active-mortgage balances on the main portfolio dashboard.
 - [ ] Per-property equity and LTV equal independent calculations.
@@ -105,3 +119,10 @@ No database changes from these tests.
 - Persisting per-property value appreciation assumptions.
 - Automated Redfin/Zillow/other licensed estimate ingestion.
 - US06 backup/restore and financial modification auditing.
+
+## Functional testing note
+
+The owner reported successful initial local functional testing of US23's
+portfolio overview before the card-order and forecast-disclosure UI refinements.
+After these changes, rerun the automated checks and perform the targeted layout
+and disclosure smoke tests above before merging/deploying.
