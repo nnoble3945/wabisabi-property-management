@@ -7,7 +7,7 @@ import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { isAuthorized } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
-import { listPortfolioFinances, type PortfolioFinanceRow } from '@/lib/portfolio-financials';
+import { listPortfolioFinances, listPortfolioMortgageForecasts, type PortfolioFinanceRow, type PortfolioMortgageForecastRow } from '@/lib/portfolio-financials';
 import { getPropertyTypeLabel } from '@/lib/labels.mjs';
 import Link from "next/link";
 
@@ -23,13 +23,14 @@ export default async function Dashboard() {
   const configured = databaseConfigured();
   let properties: PropertyRecord[] = [];
   let finances: PortfolioFinanceRow[] = [];
+  let forecastMortgages: PortfolioMortgageForecastRow[] = [];
   let financeError = false;
   let dbError: 'transient' | 'permanent' | null = null;
   if (configured) {
     try { properties = await listProperties(); }
     catch (error) { console.error('Dashboard data error', error); dbError = isTransientSqlError(error) ? 'transient' : 'permanent'; }
     if (!dbError) {
-      try { finances = await listPortfolioFinances(); }
+      try { [finances, forecastMortgages] = await Promise.all([listPortfolioFinances(), listPortfolioMortgageForecasts()]); }
       catch (error) { console.error('Portfolio finance data error', error); financeError = true; }
     }
   }
@@ -56,7 +57,7 @@ export default async function Dashboard() {
         </section>
         {configured && !dbError && (financeError
           ? <div className="notice error" role="alert"><strong>Portfolio financial information unavailable</strong><p>Property records are still accessible. Check the SQL connection, required mortgage/valuation columns, and server logs.</p><RetryDatabaseButton /></div>
-          : <PortfolioFinancialOverview rows={finances} today={new Date().toISOString().slice(0, 10)} />)}
+          : <PortfolioFinancialOverview rows={finances} mortgages={forecastMortgages} today={new Date().toISOString().slice(0, 10)} />)}
         <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
       </main>
     </div>
