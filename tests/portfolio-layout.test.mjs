@@ -29,3 +29,17 @@ test('forecast disclosure and reordered cards have responsive focus styling and 
   assert.match(styles, /\.portfolio-forecast-summary:focus-visible/);
   assert.match(styles, /\.portfolio-forecast\[open\]/);
 });
+
+
+test('equity card and trend chart respond to the same forecast controls, above custom rates', () => {
+  const component = source('../src/components/PortfolioFinancialOverview.tsx');
+  const chart = component.indexOf('<PortfolioEquityChart points={equityForecast.series} />');
+  const overrides = component.indexOf('<details className="portfolio-rate-details">');
+  assert.ok(chart > 0 && overrides > chart, 'equity trend chart must precede custom appreciation controls');
+  assert.match(component, /forecastPortfolioEquity\(portfolio\.included, mortgages, today, years, scenarios\[scenario\], rates\)/);
+  assert.match(component, /Projected equity in \{years\}/);
+  const chartComponent = source('../src/components/PortfolioEquityChart.tsx');
+  assert.match(chartComponent, /Mortgage principal/);
+  assert.match(chartComponent, /Estimated equity/);
+  assert.match(chartComponent, /Property value/);
+});
