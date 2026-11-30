@@ -79,8 +79,8 @@ function PortfolioTable({ properties, caption }: { properties: PropertySummary[]
 }
 
 export default function PortfolioFinancialOverview({
-  rows, mortgages, today,
-}: { rows: PortfolioFinanceRow[]; mortgages: PortfolioMortgageForecastRow[]; today: string }) {
+  rows, mortgages = [], today,
+}: { rows: PortfolioFinanceRow[]; mortgages?: PortfolioMortgageForecastRow[]; today: string }) {
   const [scenario, setScenario] = useState<Scenario>('base');
   const [years, setYears] = useState(5);
   const [overrides, setOverrides] = useState<Record<string, string>>({});
