@@ -6,8 +6,9 @@ Provide an aggregated, transparent view of recorded outstanding mortgage princip
 latest estimated property value, and estimated equity across the user's properties.
 Use **Option A**: valuation estimates entered and maintained by the owner in the
 existing property-value-history feature. Add an appreciation-only forecasting
-scenario without automatic external value updates, and keep future mortgage
-amortization/equity forecasts as a follow-on feature.
+scenario without automatic external value updates. Following functional testing,
+the owner requested a projected equity card and chart using the existing
+mortgage balance, interest-rate and maturity data.
 
 This implementation is linked to Azure Boards **US23, parent F05.2**. Azure
 Boards story text was not available through the connected tool; confirm it
@@ -18,8 +19,10 @@ still matches the feature scope when reviewing the PR.
 - `dbo.Property`: property identity, type, and acquisition date.
 - `dbo.PropertyValuation`: latest effective-dated recorded estimate and source.
 - `dbo.Mortgage`: sum of outstanding balances **for active loans only**.
-- Server-side `listPortfolioFinances()` performs a single parameter-free,
-  read-only SQL query across active properties.
+- Server-side `listPortfolioFinances()` reads current property value and active
+  mortgage totals. `listPortfolioMortgageForecasts()` reads individual active
+  loan balances, rates, balance-as-of dates and maturity dates. Both are
+  read-only queries for active properties.
 - Existing app authorization guards the portfolio route. This adds no new
   write endpoints and no external data connectors.
 
@@ -68,10 +71,33 @@ when an explicit Owned/Prospective field is available.
 - Optional per-property percentage overrides are available in an
   expandable control. Overrides are temporary UI state, not stored.
 - `ProjectedValue = LatestRecordedValue * (1 + rate)^years`.
+- The **fourth forecast card** displays estimated equity at the selected horizon,
+  updating alongside all other cards when scenario, years or per-property
+  appreciation overrides change.
+- The three-line **value / remaining principal / equity** chart shows annual
+  points from now through the selected horizon, **above** the expandable
+  `Customize annual appreciation by property` controls.
+- Estimated remaining principal assumes fully amortizing fixed-rate mortgages,
+  constant recorded interest rates and level monthly principal-and-interest
+  payments, calculated from the most recent recorded loan balance and remaining
+  months to maturity. It does not treat PITI as a principal-and-interest payment.
+- No extra payments, refinancing, balloons, loan rate resets, fees, closing costs,
+  taxes, insurance, rent or market-model error are projected.
+- The last recorded balance is treated as the current baseline, even when its
+  balance-as-of date is in the past; existing staleness warnings remain visible.
+  **This is an illustrative payoff schedule, not a lender amortization statement.**
+- A property's estimated equity is excluded when it has no valuation, no active
+  mortgage status, a missing current balance, a future-dated balance, missing
+  interest rate or missing/expired maturity date. Every omitted property is
+  identified explicitly; projected-equity and chart totals use only the eligible
+  subset. Active loans with a recorded zero balance can contribute zero debt
+  without requiring a rate/maturity date.
+- Prospective properties remain excluded from current totals and forecasts.
 - Sum forecast values across currently included properties with known
   value; disclose missing properties (partial forecast).
-- This models **property market value only**. Do **not** predict principal
-  paydown or future equity using PITI; PITI includes taxes and insurance.
+- The market-value cards forecast appreciation for properties with recorded
+  valuations. Projected-equity card and chart also model loan principal using
+  rate and maturity, with a clear eligibility count when the subsets differ.
 - Forecast starts from the last recorded estimate as today's baseline,
   which may be stale and is explicitly disclosed in the UI.
 
@@ -80,6 +106,7 @@ when an explicit Owned/Prospective field is available.
 ```powershell
 node --test tests/portfolio-overview.test.mjs
 node --test tests/portfolio-layout.test.mjs
+node --test tests/portfolio-equity-forecast.test.mjs
 npm run check
 npm run build
 ```
@@ -103,9 +130,23 @@ No database changes from these tests.
       Prospective section and is excluded from owned totals.
 - [ ] Outdated estimates/balances display the appropriate stale warning.
 - [ ] Selecting 1/3/5% scenarios and 1/5/10 years adjusts projected values.
+- [ ] Fourth forecast card shows projected equity and the same scenario changes
+      update value, estimated loan principal and equity year by year.
+- [ ] The three-line equity chart shows value, mortgage principal and equity
+      and appears below forecast cards but **above** the custom rate disclosure.
+- [ ] Projected starting equity equals recorded value minus recorded outstanding
+      active mortgage balances when all loan terms are available.
+- [ ] Forecast principal decreases for amortizing loans, reaches zero at maturity,
+      and does not use PITI as mortgage principal-and-interest.
+- [ ] If a property's rate/maturity/balance is absent, it is excluded from
+      projected equity with an understandable explanation; never silently shown
+      as paid off.
+- [ ] Multiple active mortgages on one property are all included in its
+      estimated future principal.
 - [ ] Per-property rate overrides only alter forecast amounts for that
       property; existing valuation history does not change.
-- [ ] Forecast does not claim to predict amortization or future equity.
+- [ ] Forecast clearly labels its modeled amortization and equity as estimates,
+      not a lender payment schedule or guaranteed future market value.
 - [ ] Clicking property name navigates to the existing property profile.
 - [ ] All prior property and valuation add/edit/delete operations still work.
 - [ ] No automated third-party valuation calls or scheduled jobs occur.
@@ -114,7 +155,8 @@ No database changes from these tests.
 
 ## Deferred follow-ons
 
-- Real mortgage amortization and equity forecasting with P&I and term inputs.
+- Actual lender repayment schedules, variable rates, extra principal payments,
+  refinances and loan-specific P&I inputs for higher-precision projections.
 - Explicit property ownership/prospective lifecycle flag.
 - Persisting per-property value appreciation assumptions.
 - Automated Redfin/Zillow/other licensed estimate ingestion.
