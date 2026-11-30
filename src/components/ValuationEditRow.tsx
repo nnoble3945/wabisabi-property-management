@@ -10,7 +10,7 @@ export default function ValuationEditRow({
   onSaved,
 }: {
   propertyId: string;
-  valuation: ValuationRecord;
+  valuation: Pick<ValuationRecord, 'ValuationId' | 'AsOfDate' | 'EstimatedValue' | 'SourceName'>;
   onCancel: () => void;
   onSaved: () => void;
 }) {
