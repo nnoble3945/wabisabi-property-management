@@ -3,7 +3,7 @@
 import { Fragment, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ValuationRecord } from '@/lib/finances';
-import ValuationEditRow from '@/components/ValuationEditRow';
+import ValuationEditRow, { ValuationEditForm } from '@/components/ValuationEditRow';
 import { money } from '@/lib/labels.mjs';
 import { buildValuationHistory, valuationPlot } from '@/lib/valuation-history.mjs';
 
@@ -73,8 +73,9 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
           </div>
 
           {plot ? (
-            <div className="valuation-chart-wrap">
-              <svg className="valuation-chart" viewBox="0 0 760 226" role="img"
+            <div className="valuation-chart-wrap" role="region" aria-label="Property valuation trend chart" tabIndex={0}>
+              <p className="mobile-chart-hint">Swipe horizontally to explore the chart.</p>
+      <svg className="valuation-chart" viewBox="0 0 760 226" role="img"
                 aria-label={'Recorded property valuation trend from ' + displayDate(plot.startDate) + ' to ' + displayDate(plot.endDate)}>
                 <line className="valuation-chart-grid" x1="74" y1="24" x2="736" y2="24" />
                 <line className="valuation-chart-grid" x1="74" y1="100" x2="736" y2="100" />
@@ -140,6 +141,43 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
                 ))}
               </tbody>
             </table>
+            <div className="valuation-mobile-list" aria-label="Recorded valuation observations, newest first">
+              {rows.map((row, index) => (
+                <article className="valuation-mobile-card" key={row.ValuationId}>
+                  <div className="valuation-mobile-heading">
+                    <strong>{money(row.EstimatedValue)}</strong>
+                    {index === 0 && <span className="valuation-latest">Latest</span>}
+                  </div>
+                  <dl>
+                    <div><dt>As of</dt><dd>{displayDate(row.AsOfDate)}</dd></div>
+                    <div><dt>Source</dt><dd>{row.SourceName}</dd></div>
+                    <div><dt>Change from previous</dt><dd>{displayChange(row.change)}</dd></div>
+                  </dl>
+                  <div className="valuation-mobile-actions">
+                    <button type="button" className="valuation-edit-button"
+                      disabled={deletingId !== null || editingId !== null}
+                      onClick={() => setEditingId(row.ValuationId)}
+                      aria-label={'Edit valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
+                      Edit
+                    </button>
+                    <button type="button" className="valuation-delete-button"
+                      disabled={deletingId !== null || editingId !== null}
+                      onClick={() => void removeValuation(row)}
+                      aria-label={'Delete valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
+                      {deletingId === row.ValuationId ? 'Deleting…' : 'Delete'}
+                    </button>
+                  </div>
+                  {editingId === row.ValuationId && (
+                    <ValuationEditForm
+                      propertyId={propertyId}
+                      valuation={row}
+                      onCancel={() => setEditingId(null)}
+                      onSaved={() => { setEditingId(null); router.refresh(); }}
+                    />
+                  )}
+                </article>
+              ))}
+            </div>
           </div>
           <p className="valuation-disclaimer">
             {rows.length === 100 ? 'Displaying the latest 100 estimates. Changes are calculated only across these records. ' : ''}

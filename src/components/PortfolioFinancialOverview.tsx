@@ -17,14 +17,18 @@ type Scenario = keyof typeof scenarios;
 
 type PropertySummary = ReturnType<typeof summarizePortfolio>['included'][number];
 
-function Row({ property }: { property: PropertySummary }) {
+function issuesFor(property: PropertySummary): string[] {
   const issues: string[] = [];
   if (property.value === null) issues.push('Value missing');
   else if (property.valueStale) issues.push('Value over 180 days old');
   if (property.missingMortgageRecord) issues.push('Mortgage/debt status unrecorded');
   else if (property.missingMortgageBalance) issues.push('Active loan balance missing');
   else if (property.balanceStale) issues.push('Loan balance over 90 days old');
+  return issues;
+}
 
+function Row({ property }: { property: PropertySummary }) {
+  const issues = issuesFor(property);
   return (
     <tr>
       <th scope="row" className="portfolio-property-cell">
@@ -74,6 +78,35 @@ function PortfolioTable({ properties, caption }: { properties: PropertySummary[]
         </thead>
         <tbody>{properties.map(p => <Row key={p.id} property={p} />)}</tbody>
       </table>
+      <div className="portfolio-finance-mobile-list" aria-label={caption}>
+        {properties.map(property => {
+          const issues = issuesFor(property);
+          return (
+            <article key={property.id} className="portfolio-finance-mobile-card">
+              <div className="portfolio-finance-mobile-heading">
+                <h4><Link href={'/properties/' + property.id}>{property.name}</Link></h4>
+                {property.prospective && <span className="portfolio-pending">Prospective</span>}
+              </div>
+              <dl>
+                <div><dt>Estimated value</dt><dd>{asMoney(property.value)}</dd></div>
+                <div><dt>Principal remaining</dt><dd>{asMoney(property.debt)}</dd></div>
+                <div><dt>Estimated equity</dt><dd>{asMoney(property.equity)}</dd></div>
+                <div><dt>Loan-to-value</dt><dd>{property.ltv === null ? 'Not recorded' : property.ltv.toFixed(2) + '%'}</dd></div>
+              </dl>
+              <p className="portfolio-finance-mobile-footnote">
+                {property.valueDate ? 'Valuation ' + asDate(property.valueDate) : 'No valuation date'}
+                {property.valueSource ? ' · ' + property.valueSource : ''}
+              </p>
+              <p className="portfolio-finance-mobile-footnote">
+                {property.activeMortgageCount > 0
+                  ? property.activeMortgageCount + ' active loan(s)' + (property.balanceDate ? ' · balance ' + asDate(property.balanceDate) : '')
+                  : 'No active mortgage recorded'}
+              </p>
+              {issues.length > 0 && <p className="portfolio-issues">{issues.join(' · ')}</p>}
+            </article>
+          );
+        })}
+      </div>
     </div>
   );
 }

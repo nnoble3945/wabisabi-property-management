@@ -3,17 +3,15 @@
 import { useState, type FormEvent } from 'react';
 import type { ValuationRecord } from '@/lib/finances';
 
-export default function ValuationEditRow({
-  propertyId,
-  valuation,
-  onCancel,
-  onSaved,
-}: {
+type Props = {
   propertyId: string;
   valuation: Pick<ValuationRecord, 'ValuationId' | 'AsOfDate' | 'EstimatedValue' | 'SourceName'>;
   onCancel: () => void;
   onSaved: () => void;
-}) {
+};
+
+// Shared between desktop table and mobile cards, so edits behave identically.
+export function ValuationEditForm({ propertyId, valuation, onCancel, onSaved }: Props) {
   const [estimatedValue, setEstimatedValue] = useState(String(valuation.EstimatedValue));
   const [asOfDate, setAsOfDate] = useState(valuation.AsOfDate);
   const [sourceName, setSourceName] = useState(valuation.SourceName);
@@ -53,8 +51,6 @@ export default function ValuationEditRow({
   }
 
   return (
-    <tr className="valuation-edit-row">
-      <td colSpan={5}>
         <form className="valuation-edit-form" onSubmit={save}
           aria-label={'Edit valuation for ' + valuation.AsOfDate}>
           <div className="valuation-edit-fields">
@@ -86,7 +82,13 @@ export default function ValuationEditRow({
             </button>
           </div>
         </form>
-      </td>
+  );
+}
+
+export default function ValuationEditRow(props: Props) {
+  return (
+    <tr className="valuation-edit-row">
+      <td colSpan={5}><ValuationEditForm {...props} /></td>
     </tr>
   );
 }
