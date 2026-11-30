@@ -141,8 +141,8 @@ export default function PortfolioFinancialOverview({
         </div>
       )}
 
-      <div className="portfolio-forecast">
-        <h3>Forecast property values</h3>
+      <details className="portfolio-forecast">
+        <summary className="portfolio-forecast-summary">Forecast property values</summary>
         <p>
           Appreciation-only estimates using each property&apos;s latest manually recorded value as today&apos;s baseline.
           No external valuations, interest calculations, mortgage payoff estimates or future equity projections are included.
@@ -208,7 +208,7 @@ export default function PortfolioFinancialOverview({
             <p className="portfolio-forecast-footnote">Custom assumptions are temporary for this viewing session; changing rates does not alter saved property valuations.</p>
           </details>
         )}
-      </div>
+      </details>
     </section>
   );
 }
