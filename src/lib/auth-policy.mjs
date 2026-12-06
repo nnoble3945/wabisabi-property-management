@@ -54,3 +54,20 @@ export function isBootstrapOwner(identity, configuredSubject) {
     configuredSubject && ENTRA_OBJECT_ID.test(configuredSubject.trim()) &&
     identity.subject === configuredSubject.trim().toLowerCase());
 }
+
+/**
+ * A second consistency check on proxy-injected Azure Easy Auth headers.
+ * This header is not independently signed; App Service must still be the
+ * trusted edge that strips client-supplied X-MS-CLIENT-PRINCIPAL-* headers.
+ *
+ * @param {string|null} encoded
+ * @param {'aad'|'google'} provider
+ */
+export function matchesEasyAuthPrincipal(encoded,provider) {
+  if(typeof encoded!=='string' || !encoded.length || encoded.length>65536) return false;
+  try {
+    const principal=JSON.parse(Buffer.from(encoded,'base64').toString('utf8'));
+    return principal !== null && typeof principal==='object' &&
+      principal.auth_typ===provider && Array.isArray(principal.claims);
+  }catch{return false;}
+}
