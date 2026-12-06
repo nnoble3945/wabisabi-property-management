@@ -5,7 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
-export default function Sidebar() {
+export default function Sidebar({canManage=false}:{canManage?:boolean}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
@@ -54,6 +54,16 @@ export default function Sidebar() {
         <span className="sidebar-link disabled" aria-disabled="true">
           <span className="sidebar-link-icon" aria-hidden="true">▤</span><span>Documents <small>Planned</small></span>
         </span>
+        {canManage && <Link className={'sidebar-link' + (pathname.startsWith('/settings/access') ? ' active' : '')}
+          href="/settings/access" aria-current={pathname.startsWith('/settings/access') ? 'page' : undefined} onClick={closeMenu}>
+          <span className="sidebar-link-icon" aria-hidden="true">⚙</span>
+          <span>Users & access</span>
+        </Link>}
+        <Link className={'sidebar-link' + (pathname.startsWith('/account') ? ' active' : '')}
+          href="/account" onClick={closeMenu}>
+          <span className="sidebar-link-icon" aria-hidden="true">◉</span>
+          <span>Account</span>
+        </Link>
       </nav>
       <div className="sidebar-footer">PRIVATE PORTFOLIO<br/><span>Wabi Sabi Property Management</span></div>
     </aside>
