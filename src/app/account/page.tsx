@@ -17,7 +17,7 @@ export default async function AccountPage() {
             <p>Identity codes are not passwords. Access is granted by the workspace owner; your email address does not authorize access.</p>
             <a href="/.auth/logout?post_logout_redirect_uri=/signin">Sign out</a>
           </>
-        ) : <><p>You aren't signed in yet.</p><Link href="/signin">Sign in</Link></>}
+        ) : <><p>You are not signed in yet.</p><Link href="/signin">Sign in</Link></>}
         <Link href="/">Portfolio</Link>
       </section>
     </main>
