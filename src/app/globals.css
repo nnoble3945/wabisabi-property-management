@@ -19,7 +19,7 @@ button { cursor:pointer; }
 .app-shell { min-height:100vh; display:flex; }
 .sidebar { width:246px; background:var(--navy); color:#f4f8f3; padding:28px 16px; display:flex; flex-direction:column; flex-shrink:0; }
 .brand { display:flex; gap:12px; align-items:center; padding:0 10px 42px; }
-.brand-symbol { width:38px; height:38px; border:1px solid #799681; border-radius:11px; display:grid; place-items:center; color:#fff; font-size:21px; font-weight:700; }
+.brand-symbol { width:38px; height:38px; border:1px solid #799681; border-radius:11px; display:block; object-fit:cover; flex:0 0 auto; }
 .brand strong { font-size:19px; letter-spacing:.4px; display:block; }
 .brand span { display:block; color:#afc2b5; font-size:8px; letter-spacing:1.8px; margin-top:4px; }
 .sidebar-group { color:#a1b8a8; font-size:10px; font-weight:700; letter-spacing:1.6px; padding:0 14px 12px; }
