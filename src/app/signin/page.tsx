@@ -10,7 +10,7 @@ export default function SignInPage() {
           Track your properties and maintenance, with financial reporting and documents to follow.
         </p>
         <AuthProviderLinks />
-        <Link className="auth-assistance" href="/account">Request access</Link>
+        <Link className="auth-assistance" href="/request-access">Request access</Link>
       </div>
     </AuthLandingShell>
   );
