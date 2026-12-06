@@ -9,7 +9,7 @@ export default function AuthLandingShell({ children }: { children: ReactNode }) 
           <Image className="auth-fir" src="/fir-mark.svg" alt="" width={74} height={74} />
           <div className="auth-brand-divider" aria-hidden="true" />
           <div>
-            <span className="auth-brand-name">Wabi Sabi</span>
+            <span className="auth-brand-name">wabi sabi</span>
             <span className="auth-brand-subtitle">PROPERTY MANAGEMENT</span>
           </div>
         </div>
