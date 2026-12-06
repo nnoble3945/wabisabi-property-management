@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 export default function Sidebar() {
@@ -23,7 +24,7 @@ export default function Sidebar() {
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <div className="sidebar-header">
         <div className="brand">
-          <div className="brand-symbol" aria-hidden="true">N</div>
+          <Image className="brand-symbol" src="/icon.svg" width={38} height={38} alt="" unoptimized />
           <div><strong>Wabi Sabi</strong><span>PROPERTY MANAGEMENT</span></div>
         </div>
         <button ref={menuButton} className="sidebar-mobile-toggle" type="button"
@@ -42,9 +43,11 @@ export default function Sidebar() {
           <span className="sidebar-link-icon" aria-hidden="true">◫</span>
           <span>Portfolio Overview</span>
         </Link>
-        <span className="sidebar-link disabled" aria-disabled="true">
-          <span className="sidebar-link-icon" aria-hidden="true">⌂</span><span>Maintenance <small>Planned</small></span>
-        </span>
+        <Link className={'sidebar-link' + (pathname.startsWith('/maintenance') ? ' active' : '')}
+          href="/maintenance" aria-current={pathname.startsWith('/maintenance') ? 'page' : undefined} onClick={closeMenu}>
+          <span className="sidebar-link-icon" aria-hidden="true">⌂</span>
+          <span>Maintenance</span>
+        </Link>
         <span className="sidebar-link disabled" aria-disabled="true">
           <span className="sidebar-link-icon" aria-hidden="true">↗</span><span>Financials <small>Planned</small></span>
         </span>
