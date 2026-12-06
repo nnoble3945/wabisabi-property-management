@@ -1,6 +1,7 @@
 import 'server-only';
 import sql, { type Request } from 'mssql';
 import { getPool } from '@/lib/db';
+import { scopeRequest, propertyScopeSQL, type WorkspaceContext } from '@/lib/auth';
 import type { MaintenanceTaskInput } from '@/lib/schemas';
 
 export type MaintenanceStatus = 'OPEN' | 'IN_PROGRESS' | 'BLOCKED' | 'COMPLETED' | 'CANCELLED';
@@ -41,15 +42,16 @@ function withInputs(request: Request, data: MaintenanceTaskInput) {
     .input('ActualCost', sql.Decimal(19, 2), data.actualCost);
 }
 
-export async function listMaintenanceTasks(propertyId?: string): Promise<MaintenanceTaskRecord[]> {
+export async function listMaintenanceTasks(ctx:WorkspaceContext,propertyId?: string): Promise<MaintenanceTaskRecord[]> {
   const pool = await getPool();
-  const result = await pool.request()
+  const result = await scopeRequest(pool.request(),ctx)
     .input('PropertyId', sql.UniqueIdentifier, propertyId ?? null)
     .query<MaintenanceTaskRecord>(`
       SELECT ${fields}
       FROM dbo.MaintenanceTask AS t
       INNER JOIN dbo.Property AS p ON p.PropertyId = t.PropertyId
-      WHERE p.IsActive = 1 AND (@PropertyId IS NULL OR t.PropertyId = @PropertyId)
+      WHERE p.IsActive = 1 AND ${propertyScopeSQL}
+        AND (@PropertyId IS NULL OR t.PropertyId = @PropertyId)
       ORDER BY
         CASE WHEN t.[Status] IN ('COMPLETED','CANCELLED') THEN 1 ELSE 0 END,
         CASE WHEN t.DueDate IS NULL THEN 1 ELSE 0 END,
@@ -60,9 +62,10 @@ export async function listMaintenanceTasks(propertyId?: string): Promise<Mainten
   return result.recordset;
 }
 
-export async function createMaintenanceTask(data: MaintenanceTaskInput): Promise<MaintenanceTaskRecord | null> {
+export async function createMaintenanceTask(data: MaintenanceTaskInput,ctx:WorkspaceContext): Promise<MaintenanceTaskRecord | null> {
+  if (ctx.role === 'VIEWER') return null;
   const pool = await getPool();
-  const result = await withInputs(pool.request()
+  const result = await withInputs(scopeRequest(pool.request(),ctx)
     .input('PropertyId', sql.UniqueIdentifier, data.propertyId), data)
     .query<MaintenanceTaskRecord>(`
       DECLARE @Created TABLE (TaskId uniqueidentifier);
@@ -74,19 +77,21 @@ export async function createMaintenanceTask(data: MaintenanceTaskInput): Promise
         CASE WHEN @Status = 'COMPLETED' THEN SYSUTCDATETIME() ELSE NULL END,
         @EstimatedCost, @ActualCost
       FROM dbo.Property AS p
-      WHERE p.PropertyId = @PropertyId AND p.IsActive = 1;
+      WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL}
+        AND EXISTS(SELECT 1 FROM dbo.WorkspaceMember AS m WHERE m.UserId=@UserId AND m.WorkspaceId=@WorkspaceId AND m.IsActive=1 AND m.[Role] IN ('OWNER','EDITOR'));
 
       SELECT ${fields}
       FROM dbo.MaintenanceTask AS t
       INNER JOIN dbo.Property AS p ON p.PropertyId = t.PropertyId
-      WHERE t.TaskId IN (SELECT TaskId FROM @Created);
+      WHERE t.TaskId IN (SELECT TaskId FROM @Created) AND ${propertyScopeSQL};
     `);
   return result.recordset[0] ?? null;
 }
 
-export async function updateMaintenanceTask(taskId: string, data: MaintenanceTaskInput): Promise<MaintenanceTaskRecord | null> {
+export async function updateMaintenanceTask(taskId: string, data: MaintenanceTaskInput,ctx:WorkspaceContext): Promise<MaintenanceTaskRecord | null> {
+  if (ctx.role === 'VIEWER') return null;
   const pool = await getPool();
-  const result = await withInputs(pool.request()
+  const result = await withInputs(scopeRequest(pool.request(),ctx)
     .input('TaskId', sql.UniqueIdentifier, taskId)
     .input('PropertyId', sql.UniqueIdentifier, data.propertyId), data)
     .query<MaintenanceTaskRecord>(`
@@ -103,13 +108,17 @@ export async function updateMaintenanceTask(taskId: string, data: MaintenanceTas
         UpdatedAt = SYSUTCDATETIME()
       OUTPUT INSERTED.TaskId INTO @Updated
       FROM dbo.MaintenanceTask AS t
+      INNER JOIN dbo.Property AS oldp ON oldp.PropertyId=t.PropertyId AND oldp.WorkspaceId=@WorkspaceId
       INNER JOIN dbo.Property AS p ON p.PropertyId = @PropertyId AND p.IsActive = 1
-      WHERE t.TaskId = @TaskId;
+      WHERE t.TaskId = @TaskId AND ${propertyScopeSQL}
+        AND (@AccessMode='ALL' OR EXISTS (SELECT 1 FROM dbo.PropertyAccess AS prior
+          WHERE prior.UserId=@UserId AND prior.PropertyId=oldp.PropertyId))
+        AND EXISTS (SELECT 1 FROM dbo.WorkspaceMember AS m WHERE m.UserId=@UserId AND m.WorkspaceId=@WorkspaceId AND m.IsActive=1 AND m.[Role] IN ('OWNER','EDITOR'));
 
       SELECT ${fields}
       FROM dbo.MaintenanceTask AS t
       INNER JOIN dbo.Property AS p ON p.PropertyId = t.PropertyId
-      WHERE t.TaskId IN (SELECT TaskId FROM @Updated);
+      WHERE t.TaskId IN (SELECT TaskId FROM @Updated) AND ${propertyScopeSQL};
     `);
   return result.recordset[0] ?? null;
 }
