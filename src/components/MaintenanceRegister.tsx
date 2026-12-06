@@ -183,12 +183,10 @@ export default function MaintenanceRegister({
 
       <section className="panel maintenance-panel">
         <div className="panel-heading">
-          <div><h2>Maintenance register</h2>
-            <p>Plan repairs, track progress and keep a record of completed work across your properties.</p>
-          </div>
+          <div><h2>Maintenance register</h2></div>
           {!adding && properties.length > 0 && (
             <button className="primary-button" type="button" onClick={()=>{setEditingId(null);setAdding(true);}}>
-              + Add task
+              Add task
             </button>
           )}
         </div>
