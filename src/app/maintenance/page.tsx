@@ -56,7 +56,7 @@ export default async function MaintenancePage({
           </div>
         )}
         {configured && !error && (
-          <MaintenanceRegister tasks={tasks} properties={properties}
+          <MaintenanceRegister canEdit={auth.role !== 'VIEWER'} tasks={tasks} properties={properties}
             initialPropertyId={initialPropertyId} today={new Date().toISOString().slice(0,10)} />
         )}
 
