@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import MaintenanceRegister from '@/components/MaintenanceRegister';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
@@ -14,7 +14,8 @@ export const dynamic = 'force-dynamic';
 export default async function MaintenancePage({
   searchParams,
 }: { searchParams:Promise<{propertyId?:string}> }) {
-  if (!(await isAuthorized())) redirect('/unauthorized');
+  const auth = await getWorkspaceContext();
+  if (!auth) redirect('/unauthorized');
   const query = await searchParams;
   const requestedId = query.propertyId && propertyIdSchema.safeParse(query.propertyId).success
     ? query.propertyId : '';
@@ -25,7 +26,7 @@ export default async function MaintenancePage({
   let error:'transient'|'permanent'|null = null;
   if (configured) {
     try {
-      [properties,tasks] = await Promise.all([listProperties(),listMaintenanceTasks()]);
+      [properties,tasks] = await Promise.all([listProperties(auth),listMaintenanceTasks(auth)]);
     } catch (err) {
       console.error('Maintenance page data error',err);
       error = isTransientSqlError(err) ? 'transient' : 'permanent';
