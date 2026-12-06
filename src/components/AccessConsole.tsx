@@ -70,7 +70,7 @@ export default function AccessConsole({members,properties,workspaces,isPlatformA
   return <div className="access-console">
     <section className="panel">
       <h2>Workspace members</h2>
-      <p>Users can access only the properties assigned to them. Use the account's provider identity code, not its email address.</p>
+      <p>Users can access only the properties assigned to them. Use the provider identity code associated with the account, not its email address.</p>
       <div className="access-member-list">
         {members.map(member=><article key={member.userId} className="access-member">
           <div><strong>{member.displayName}</strong>
