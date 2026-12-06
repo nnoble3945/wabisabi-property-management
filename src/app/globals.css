@@ -546,6 +546,21 @@ h3 { font-size:16px; margin:0; }
 .auth-assistance:hover { color:#fff; }
 .auth-access-content h1 { font-size:clamp(33px,3.7vw,49px); }
 .auth-account-action { margin-top:35px; max-width:360px; font-size:16px; }
+.auth-identity-details {
+  display:grid; gap:17px; margin:29px 0 8px;
+  padding:17px 20px; border:1px solid rgba(243,240,223,.3);
+  border-radius:12px; background:rgba(5,26,17,.2);
+}
+.auth-identity-details dt {
+  color:#d0dfd2; font-size:12px; font-weight:700; margin-bottom:7px;
+}
+.auth-identity-details dd {
+  margin:0; font-size:16px; line-height:1.5; overflow-wrap:anywhere;
+}
+.auth-identity-details code {
+  font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
+  font-size:13px; overflow-wrap:anywhere;
+}
 .auth-landing .auth-access-note {
   margin-top:18px; max-width:445px;
   font-size:14px; line-height:1.55; color:#f5f3e9;
