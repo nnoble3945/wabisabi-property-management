@@ -30,3 +30,26 @@ export function isAllowedAzurePrincipal({ authMode, siteName, principalId, allow
     .split(',')
     .some((id) => id.trim().toLowerCase() === normalizedPrincipal);
 }
+
+/**
+ * Trust these identity headers only behind Azure App Service Easy Auth.
+ * The subject is the provider's immutable user identifier, NEVER the email.
+ * @param {{authMode?:string,siteName?:string,provider?:string|null,subject?:string|null,name?:string|null}} data
+ */
+export function appServiceIdentity({authMode,siteName,provider,subject,name}) {
+  if (authMode !== 'azure' || !siteName?.trim()) return null;
+  if (provider !== 'aad' && provider !== 'google') return null;
+  if (typeof subject !== 'string' || !subject.trim() || subject.length > 250) return null;
+  const normalized = subject.trim();
+  if (provider === 'aad' && !ENTRA_OBJECT_ID.test(normalized)) return null;
+  // Google's provider subject is opaque, and must not be parsed as an email.
+  return {provider,subject:provider === 'aad' ? normalized.toLowerCase() : normalized,
+    name:typeof name === 'string' && name.trim() ? name.trim().slice(0,150) : 'WabiSabi user'};
+}
+
+/** Bootstrap only one explicitly configured Entra object ID. */
+export function isBootstrapOwner(identity, configuredSubject) {
+  return Boolean(identity && identity.provider === 'aad' &&
+    configuredSubject && ENTRA_OBJECT_ID.test(configuredSubject.trim()) &&
+    identity.subject === configuredSubject.trim().toLowerCase());
+}
