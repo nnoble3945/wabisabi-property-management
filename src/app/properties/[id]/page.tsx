@@ -7,7 +7,7 @@ import CreatePropertyForm from '@/components/CreatePropertyForm';
 import MortgageEquitySection from '@/components/MortgageEquitySection';
 import ValuationHistorySection from '@/components/ValuationHistorySection';
 import { listMortgages, listValuations, type MortgageRecord, type ValuationRecord } from '@/lib/finances';
-import { getWorkspaceContext } from '@/lib/auth';
+import { getSessionIdentity, getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { getProperty } from '@/lib/properties';
 import { propertyIdSchema } from '@/lib/schemas';
@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic';
 
 export default async function PropertyDetails({ params }: { params: Promise<{ id: string }> }) {
   const auth = await getWorkspaceContext();
-  if (!auth) redirect('/unauthorized');
+  if (!auth) redirect((await getSessionIdentity()) ? '/unauthorized' : '/signin');
   const { id } = await params;
   if (!propertyIdSchema.safeParse(id).success) notFound();
 
