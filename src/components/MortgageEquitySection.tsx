@@ -88,7 +88,7 @@ function MortgageEditor({ propertyId, mortgage }: { propertyId: string; mortgage
 
   if (!expanded) {
     return <button className="primary-button" type="button" onClick={() => setExpanded(true)}>
-      {mortgage ? 'Edit mortgage' : '+ Add mortgage'}
+      {mortgage ? 'Edit mortgage' : 'Add mortgage'}
     </button>;
   }
 
