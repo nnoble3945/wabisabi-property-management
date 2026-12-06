@@ -4,7 +4,7 @@ import Sidebar from '@/components/Sidebar';
 import PortfolioFinancialOverview from '@/components/PortfolioFinancialOverview';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
 import { listMaintenanceTasks } from '@/lib/maintenance';
@@ -19,7 +19,8 @@ function iconFor(type: PropertyRecord['PropertyType']) {
 }
 
 export default async function Dashboard() {
-  if (!(await isAuthorized())) redirect('/unauthorized');
+  const auth = await getWorkspaceContext();
+  if (!auth) redirect('/unauthorized');
 
   const configured = databaseConfigured();
   let properties: PropertyRecord[] = [];
@@ -29,13 +30,13 @@ export default async function Dashboard() {
   let financeError = false;
   let dbError: 'transient' | 'permanent' | null = null;
   if (configured) {
-    try { properties = await listProperties(); }
+    try { properties = await listProperties(auth); }
     catch (error) { console.error('Dashboard data error', error); dbError = isTransientSqlError(error) ? 'transient' : 'permanent'; }
     if (!dbError) {
-      try { [finances, forecastMortgages] = await Promise.all([listPortfolioFinances(), listPortfolioMortgageForecasts()]); }
+      try { [finances, forecastMortgages] = await Promise.all([listPortfolioFinances(auth), listPortfolioMortgageForecasts(auth)]); }
       catch (error) { console.error('Portfolio finance data error', error); financeError = true; }
       try {
-        const maintenance = await listMaintenanceTasks();
+        const maintenance = await listMaintenanceTasks(auth);
         activeMaintenanceCount = maintenance.filter(task => task.Status !== 'COMPLETED' && task.Status !== 'CANCELLED').length;
       } catch (error) { console.error('Maintenance count error', error); }
     }
