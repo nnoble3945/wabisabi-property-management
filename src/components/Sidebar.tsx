@@ -42,9 +42,11 @@ export default function Sidebar() {
           <span className="sidebar-link-icon" aria-hidden="true">◫</span>
           <span>Portfolio Overview</span>
         </Link>
-        <span className="sidebar-link disabled" aria-disabled="true">
-          <span className="sidebar-link-icon" aria-hidden="true">⌂</span><span>Maintenance <small>Planned</small></span>
-        </span>
+        <Link className={'sidebar-link' + (pathname.startsWith('/maintenance') ? ' active' : '')}
+          href="/maintenance" aria-current={pathname.startsWith('/maintenance') ? 'page' : undefined} onClick={closeMenu}>
+          <span className="sidebar-link-icon" aria-hidden="true">⌂</span>
+          <span>Maintenance</span>
+        </Link>
         <span className="sidebar-link disabled" aria-disabled="true">
           <span className="sidebar-link-icon" aria-hidden="true">↗</span><span>Financials <small>Planned</small></span>
         </span>
