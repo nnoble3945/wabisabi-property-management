@@ -36,7 +36,7 @@ export default async function MaintenancePage({
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar canManage={auth.role === 'OWNER'} />
       <main id="main-content" className="content">
         <div className="topbar"><span>Wabi Sabi / Maintenance</span><span className="user-pill">PRIVATE ACCOUNT</span></div>
         <header className="page-heading">
