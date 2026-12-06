@@ -29,7 +29,7 @@ export default async function Unauthorized() {
           <>
             <p className="auth-lead">Sign in with an account that has access to a workspace.</p>
             <AuthProviderLinks />
-            <Link className="auth-assistance" href="/account">Request access</Link>
+            <Link className="auth-assistance" href="/request-access">Request access</Link>
           </>
         )}
       </div>
