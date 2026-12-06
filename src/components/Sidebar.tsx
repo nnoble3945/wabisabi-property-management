@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import BrandWordmark from '@/components/BrandWordmark';
 import { usePathname } from 'next/navigation';
 
 export default function Sidebar({canManage=false}:{canManage?:boolean}) {
@@ -25,7 +26,7 @@ export default function Sidebar({canManage=false}:{canManage?:boolean}) {
       <div className="sidebar-header">
         <div className="brand">
           <Image className="brand-symbol" src="/icon.svg" width={38} height={38} alt="" unoptimized />
-          <div><strong>Wabi Sabi</strong><span>PROPERTY MANAGEMENT</span></div>
+          <BrandWordmark />
         </div>
         <button ref={menuButton} className="sidebar-mobile-toggle" type="button"
           aria-controls="app-navigation" aria-expanded={menuOpen}
