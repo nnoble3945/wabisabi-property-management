@@ -2,8 +2,12 @@
 -- RUN MANUALLY in Azure SQL after backup, BEFORE deploying workspace-aware app.
 -- Existing Property records are assigned to one legacy workspace; do not invite others
 -- or enable Google until the application-level access checks are verified.
+-- SQL Server compiles a batch before executing it. Statements that use
+-- Property.WorkspaceId after ALTER TABLE must run in a separate compiled
+-- statement (sp_executesql), otherwise error 207 occurs on first migration.
 SET XACT_ABORT ON;
-BEGIN TRANSACTION;
+BEGIN TRY
+  BEGIN TRANSACTION;
 
 IF OBJECT_ID('dbo.Workspace', 'U') IS NULL
 BEGIN
@@ -66,13 +70,24 @@ IF NOT EXISTS (SELECT 1 FROM dbo.Workspace WHERE WorkspaceKey='legacy')
 
 DECLARE @LegacyWorkspace UNIQUEIDENTIFIER =
  (SELECT WorkspaceId FROM dbo.Workspace WHERE WorkspaceKey='legacy');
-UPDATE dbo.Property SET WorkspaceId = @LegacyWorkspace WHERE WorkspaceId IS NULL;
 
-IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys WHERE name='FK_Property_Workspace')
-  ALTER TABLE dbo.Property ADD CONSTRAINT FK_Property_Workspace
-    FOREIGN KEY (WorkspaceId) REFERENCES dbo.Workspace(WorkspaceId);
-IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='IX_Property_Workspace' AND object_id=OBJECT_ID('dbo.Property'))
-  CREATE INDEX IX_Property_Workspace ON dbo.Property(WorkspaceId,IsActive);
+-- Compile the following statements after the ALTER TABLE has completed.
+-- All statements still participate in this same transaction.
+EXEC sys.sp_executesql
+  N'UPDATE dbo.Property SET WorkspaceId = @WorkspaceId WHERE WorkspaceId IS NULL;',
+  N'@WorkspaceId UNIQUEIDENTIFIER',
+  @WorkspaceId=@LegacyWorkspace;
+
+IF NOT EXISTS (SELECT 1 FROM sys.foreign_keys
+               WHERE name='FK_Property_Workspace' AND parent_object_id=OBJECT_ID('dbo.Property'))
+  EXEC sys.sp_executesql
+    N'ALTER TABLE dbo.Property ADD CONSTRAINT FK_Property_Workspace
+      FOREIGN KEY (WorkspaceId) REFERENCES dbo.Workspace(WorkspaceId);';
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes
+               WHERE name='IX_Property_Workspace' AND object_id=OBJECT_ID('dbo.Property'))
+  EXEC sys.sp_executesql
+    N'CREATE INDEX IX_Property_Workspace ON dbo.Property(WorkspaceId,IsActive);';
 
 IF OBJECT_ID('dbo.PropertyAccess', 'U') IS NULL
 BEGIN
@@ -85,7 +100,12 @@ BEGIN
   );
 END;
 
-COMMIT TRANSACTION;
+  COMMIT TRANSACTION;
+END TRY
+BEGIN CATCH
+  IF XACT_STATE() <> 0 ROLLBACK TRANSACTION;
+  THROW;
+END CATCH;
 GO
 -- Verify: SELECT COUNT(*) FROM dbo.Property WHERE WorkspaceId IS NULL; -- must be 0
 -- Verify: SELECT WorkspaceId, Name FROM dbo.Workspace WHERE WorkspaceKey='legacy';
