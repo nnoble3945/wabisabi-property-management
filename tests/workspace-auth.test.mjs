@@ -34,7 +34,9 @@ test('schema migrates existing properties and defines separate workspaces with i
   for(const item of ['dbo.Workspace','dbo.AppUser','dbo.UserIdentity','dbo.WorkspaceMember','dbo.PropertyAccess']) {
     assert.ok(ddl.includes(item));
   }
-  assert.match(ddl,/UPDATE dbo\.Property SET WorkspaceId = @LegacyWorkspace WHERE WorkspaceId IS NULL/);
+  // SQL Server compiles the new WorkspaceId column reference in a later statement.
+  assert.match(ddl,/UPDATE dbo\.Property SET WorkspaceId = @WorkspaceId WHERE WorkspaceId IS NULL/);
+  assert.match(ddl,/@WorkspaceId=@LegacyWorkspace/);
   assert.match(ddl,/WHERE WorkspaceKey IS NOT NULL/);
   assert.match(ddl,/WorkspaceId UNIQUEIDENTIFIER NULL/);
   assert.match(ddl,/CK_WorkspaceMember_Owner/);
@@ -85,9 +87,12 @@ test('administration is owner-gated; platform admin does not bypass property ACL
 });
 
 test('Google and Microsoft sign-in use Azure App Service provider routes',()=>{
+  // The page renders the shared provider actions; URLs live in that component.
   const signin=read('../src/app/signin/page.tsx');
-  assert.match(signin,/\/\.auth\/login\/aad\?post_login_redirect_uri=\//);
-  assert.match(signin,/\/\.auth\/login\/google\?post_login_redirect_uri=\//);
+  assert.match(signin,/<AuthProviderLinks \/>/);
+  const providerLinks=read('../src/components/AuthLandingShell.tsx');
+  assert.match(providerLinks,/\/\.auth\/login\/aad\?post_login_redirect_uri=\//);
+  assert.match(providerLinks,/\/\.auth\/login\/google\?post_login_redirect_uri=\//);
   const account=read('../src/app/account/page.tsx');
   assert.match(account,/getSessionIdentity/);
   assert.match(account,/identity\.subject/);
