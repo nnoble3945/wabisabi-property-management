@@ -63,7 +63,7 @@ test('maintenance endpoints require application authorization and validated requ
   const list = source('../src/app/api/maintenance/route.ts');
   const update = source('../src/app/api/maintenance/[id]/route.ts');
   for (const body of [list,update]) {
-    assert.match(body,/await isAuthorized\(\)/);
+    assert.match(body,/await getWorkspaceContext\(\)/);
     assert.match(body,/databaseConfigured\(\)/);
     assert.match(body,/maintenanceTaskInputSchema\.safeParse/);
   }
