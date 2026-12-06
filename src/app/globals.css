@@ -220,7 +220,7 @@ h3 { font-size:16px; margin:0; }
 .portfolio-equity-legend span { display:inline-flex; align-items:center; gap:7px; }
 .portfolio-equity-legend span::before { content:''; display:inline-block; width:22px; height:4px; border-radius:8px; }
 .portfolio-equity-legend-value::before { background:var(--accent); }
-.portfolio-equity-legend-principal::before { background:#85958a; }
+.portfolio-equity-legend-principal::before { background:repeating-linear-gradient(90deg,#85958a 0 5px, transparent 5px 9px); }
 .portfolio-equity-legend-equity::before { background:var(--chart-equity); }
 .portfolio-equity-chart { display:block; width:100%; height:auto; max-width:1100px; margin-top:12px; }
 .portfolio-equity-grid-line { stroke:#dde7dc; stroke-width:1; }
