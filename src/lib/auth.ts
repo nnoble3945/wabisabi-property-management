@@ -29,8 +29,14 @@ const scopeCondition = `p.WorkspaceId = @WorkspaceId AND EXISTS (
  * only the proxy-injected principal headers may be used as identity.
  */
 export async function getSessionIdentity():Promise<SessionIdentity|null> {
-  if (isLocalDevelopmentBypassEnabled(process.env.NODE_ENV,process.env.DEV_AUTH_BYPASS))
-    return {provider:'development',subject:'local-owner',name:'Local owner'};
+  if (isLocalDevelopmentBypassEnabled(process.env.NODE_ENV,process.env.DEV_AUTH_BYPASS)) {
+    // Local development may deliberately emulate the configured owner; never
+    // bootstrap legacy data from an arbitrary development-only identity.
+    const localSubject=process.env.DEV_AUTH_SUBJECT;
+    if(localSubject && /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(localSubject))
+      return {provider:'aad',subject:localSubject.toLowerCase(),name:'Local owner'};
+    return {provider:'development',subject:'local-owner',name:'Local developer'};
+  }
   const h = await headers();
   return appServiceIdentity({
     authMode:process.env.APP_AUTH_MODE,
@@ -48,9 +54,7 @@ function identityRequest(request:Request, identity:SessionIdentity) {
 
 /** One-time, idempotent bootstrap for the preexisting portfolio owner. */
 async function bootstrapOwner(identity:SessionIdentity):Promise<void> {
-  const allowed = identity.provider === 'development'
-    ? isLocalDevelopmentBypassEnabled(process.env.NODE_ENV,process.env.DEV_AUTH_BYPASS)
-    : isBootstrapOwner(identity,process.env.BOOTSTRAP_OWNER_PRINCIPAL_ID);
+  const allowed = isBootstrapOwner(identity,process.env.BOOTSTRAP_OWNER_PRINCIPAL_ID);
   if (!allowed) return;
   const pool = await getPool();
   await identityRequest(pool.request(),identity)
