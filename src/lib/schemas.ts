@@ -68,7 +68,7 @@ export type MaintenanceTaskInput = z.infer<typeof maintenanceTaskInputSchema>;
 
 
 const identityProvider = z.enum(['aad','google']);
-const identitySubject = z.string().trim().min(4).max(250).regex(/^[^\\s<>&]+$/);
+const identitySubject = z.string().trim().min(4).max(250).regex(/^[^\s<>&]+$/);
 const identityBase = z.object({
   provider:identityProvider, subject:identitySubject,
   displayName:z.string().trim().min(2).max(150),
