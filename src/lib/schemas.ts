@@ -48,3 +48,20 @@ export const valuationInputSchema = z.object({
 
 export type MortgageInput = z.infer<typeof mortgageInputSchema>;
 export type ValuationInput = z.infer<typeof valuationInputSchema>;
+
+
+/** Existing dbo.MaintenanceTask fields (migration 001); no schema migration needed. */
+export const maintenancePrioritySchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']);
+export const maintenanceStatusSchema = z.enum(['OPEN', 'IN_PROGRESS', 'BLOCKED', 'COMPLETED', 'CANCELLED']);
+export const maintenanceTaskInputSchema = z.object({
+  propertyId: propertyIdSchema,
+  title: z.string().trim().min(2).max(200),
+  description: z.string().trim().max(5000).nullable(),
+  priority: maintenancePrioritySchema,
+  status: maintenanceStatusSchema,
+  dueDate: nullableDate,
+  estimatedCost: nullableMoney,
+  actualCost: nullableMoney,
+}).strict();
+
+export type MaintenanceTaskInput = z.infer<typeof maintenanceTaskInputSchema>;
