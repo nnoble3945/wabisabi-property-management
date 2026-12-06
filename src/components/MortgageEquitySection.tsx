@@ -175,7 +175,8 @@ export default function MortgageEquitySection({
   propertyId,
   mortgages,
   valuation,
-}: { propertyId: string; mortgages: MortgageRecord[]; valuation: ValuationRecord | null }) {
+  canEdit = true,
+}: { propertyId: string; mortgages: MortgageRecord[]; valuation: ValuationRecord | null; canEdit?:boolean }) {
   const summary = calculateEquity({
     estimatedValue: valuation?.EstimatedValue ?? null,
     mortgages: mortgages.map(m => ({
@@ -207,16 +208,16 @@ export default function MortgageEquitySection({
           : 'Equity subtracts recorded active loan balances from the latest estimated property value.'}
       </p>
       <div className="finance-actions">
-        <ValuationEditor propertyId={propertyId} />
+        {canEdit && <ValuationEditor propertyId={propertyId} />}
       </div>
 
-      <div className="finance-subheading"><h3>Mortgage records</h3><MortgageEditor propertyId={propertyId} /></div>
+      <div className="finance-subheading"><h3>Mortgage records</h3>{canEdit && <MortgageEditor propertyId={propertyId} />}</div>
       {mortgages.length === 0 && <p>No mortgage records yet. Add a loan to track balances and monthly payments.</p>}
       {mortgages.map(m => (
         <div className="mortgage-record" key={m.MortgageId}>
           <div className="mortgage-record-heading">
             <strong>{m.LenderName || 'Mortgage'} {m.IsActive ? '' : '(Inactive)'}</strong>
-            <MortgageEditor key={JSON.stringify(m)} propertyId={propertyId} mortgage={m} />
+            {canEdit && <MortgageEditor key={JSON.stringify(m)} propertyId={propertyId} mortgage={m} />}
           </div>
           <div className="mortgage-grid">
             <span>Current balance <strong>{displayMoney(m.CurrentBalance)}</strong></span>
