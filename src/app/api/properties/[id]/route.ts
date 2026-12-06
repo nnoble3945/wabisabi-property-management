@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext, canAccessProperty } from '@/lib/auth';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { databaseConfigured } from '@/lib/db';
 import { getProperty, updateProperty } from '@/lib/properties';
@@ -9,14 +9,15 @@ export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, context: Context) {
-  if (!(await isAuthorized())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id } = await context.params;
   if (!propertyIdSchema.safeParse(id).success) {
     return NextResponse.json({ error: 'Invalid property ID' }, { status: 400 });
   }
   if (!databaseConfigured()) return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
   try {
-    const property = await getProperty(id);
+    const property = await getProperty(id,auth);
     if (!property) return NextResponse.json({ error: 'Property not found' }, { status: 404 });
     return NextResponse.json({ property });
   } catch (error) {
@@ -29,7 +30,8 @@ export async function GET(_request: Request, context: Context) {
 }
 
 export async function PATCH(request: Request, context: Context) {
-  if (!(await isAuthorized())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id } = await context.params;
   if (!propertyIdSchema.safeParse(id).success) {
     return NextResponse.json({ error: 'Invalid property ID' }, { status: 400 });
@@ -44,7 +46,8 @@ export async function PATCH(request: Request, context: Context) {
     return NextResponse.json({ error: 'Invalid property data', details: parsed.error.flatten() }, { status: 400 });
   }
   try {
-    const property = await updateProperty(id, parsed.data);
+    if (!(await canAccessProperty(auth,id,true))) return NextResponse.json({ error:'Property not found' }, { status:404 });
+    const property = await updateProperty(id, parsed.data,auth);
     if (!property) return NextResponse.json({ error: 'Property not found' }, { status: 404 });
     return NextResponse.json({ property });
   } catch (error) {
