@@ -1,20 +1,38 @@
 import Link from 'next/link';
+import AuthLandingShell, { AuthProviderLinks } from '@/components/AuthLandingShell';
 import { getSessionIdentity } from '@/lib/auth';
-export const dynamic='force-dynamic';
+
+export const dynamic = 'force-dynamic';
 
 export default async function Unauthorized() {
-  const identity=await getSessionIdentity();
+  const identity = await getSessionIdentity();
   return (
-    <main className="center-panel">
-      <section className="panel">
+    <AuthLandingShell>
+      <div className="auth-content auth-access-content">
         <h1>Workspace access required</h1>
-        <p>{identity
-          ? 'Your account is signed in, but it has not been granted access to a workspace.'
-          : 'Sign in with an account that has access to a WabiSabi workspace.'}</p>
-        {identity ? <p><Link href="/account">View your identity code</Link> to request access from a workspace owner.</p>
-          : <p><Link href="/signin">Sign in with Microsoft or Google</Link></p>}
-        {identity && <a href="/.auth/logout?post_logout_redirect_uri=/signin">Sign out</a>}
-      </section>
-    </main>
+        {identity ? (
+          <>
+            <p className="auth-lead">
+              You are signed in, but your account has not been assigned to a workspace.
+            </p>
+            <Link className="auth-provider auth-provider-microsoft auth-account-action" href="/account">
+              View your identity code
+            </Link>
+            <p className="auth-access-note">
+              Share the identity code with your workspace owner to request access.
+            </p>
+            <a className="auth-assistance" href="/.auth/logout?post_logout_redirect_uri=/signin">
+              Sign out
+            </a>
+          </>
+        ) : (
+          <>
+            <p className="auth-lead">Sign in with an account that has access to a workspace.</p>
+            <AuthProviderLinks />
+            <Link className="auth-assistance" href="/account">Request access</Link>
+          </>
+        )}
+      </div>
+    </AuthLandingShell>
   );
 }
