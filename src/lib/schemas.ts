@@ -65,3 +65,29 @@ export const maintenanceTaskInputSchema = z.object({
 }).strict();
 
 export type MaintenanceTaskInput = z.infer<typeof maintenanceTaskInputSchema>;
+
+
+const identityProvider = z.enum(['aad','google']);
+const identitySubject = z.string().trim().min(4).max(250).regex(/^[^\\s<>&]+$/);
+const identityBase = z.object({
+  provider:identityProvider, subject:identitySubject,
+  displayName:z.string().trim().min(2).max(150),
+});
+export const memberAccessInput = identityBase.extend({
+  role:z.enum(['OWNER','EDITOR','VIEWER']),
+  accessMode:z.enum(['ALL','SELECTED']),
+  propertyIds:z.array(propertyIdSchema).max(100),
+}).strict().superRefine((value,ctx)=>{
+  if(value.provider==='aad' && !z.guid().safeParse(value.subject).success)
+    ctx.addIssue({code:'custom',path:['subject'],message:'Entra subject must be a GUID.'});
+  if(value.role==='OWNER' && value.accessMode!=='ALL')
+    ctx.addIssue({code:'custom',path:['accessMode'],message:'Owners must access all properties.'});
+  if(value.accessMode==='ALL' && value.propertyIds.length)
+    ctx.addIssue({code:'custom',path:['propertyIds'],message:'Only selected access uses property IDs.'});
+});
+export const createWorkspaceInput = identityBase.extend({
+  name:z.string().trim().min(2).max(120),
+}).strict().superRefine((value,ctx)=>{
+  if(value.provider==='aad' && !z.guid().safeParse(value.subject).success)
+    ctx.addIssue({code:'custom',path:['subject'],message:'Entra subject must be a GUID.'});
+});
