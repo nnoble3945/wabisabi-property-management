@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import test from 'node:test';
-import {appServiceIdentity,isBootstrapOwner,isLocalDevelopmentBypassEnabled} from '../src/lib/auth-policy.mjs';
+import {appServiceIdentity,isBootstrapOwner,isLocalDevelopmentBypassEnabled,matchesEasyAuthPrincipal} from '../src/lib/auth-policy.mjs';
 
 const read=path=>readFileSync(new URL(path,import.meta.url),'utf8');
 const entra='e5f995a9-d3a0-42be-8da2-940030106f77';
@@ -91,4 +91,15 @@ test('Google and Microsoft sign-in use Azure App Service provider routes',()=>{
   const account=read('../src/app/account/page.tsx');
   assert.match(account,/getSessionIdentity/);
   assert.match(account,/identity\.subject/);
+});
+
+
+test('Easy Auth claim header must be present and match the provider',()=>{
+  const encoded=Buffer.from(JSON.stringify({auth_typ:'google',claims:[]})).toString('base64');
+  assert.equal(matchesEasyAuthPrincipal(encoded,'google'),true);
+  assert.equal(matchesEasyAuthPrincipal(encoded,'aad'),false);
+  assert.equal(matchesEasyAuthPrincipal(null,'google'),false);
+  assert.equal(matchesEasyAuthPrincipal('bad-base64','google'),false);
+  const auth=read('../src/lib/auth.ts');
+  assert.match(auth,/matchesEasyAuthPrincipal\(h\.get\('x-ms-client-principal'\),identity\.provider\)/);
 });
