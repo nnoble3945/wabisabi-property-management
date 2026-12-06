@@ -2,7 +2,7 @@ import 'server-only';
 import { headers } from 'next/headers';
 import sql, { type Request } from 'mssql';
 import { getPool } from '@/lib/db';
-import { appServiceIdentity, isBootstrapOwner, isLocalDevelopmentBypassEnabled } from '@/lib/auth-policy.mjs';
+import { appServiceIdentity, isBootstrapOwner, isLocalDevelopmentBypassEnabled, matchesEasyAuthPrincipal } from '@/lib/auth-policy.mjs';
 
 export type IdentityProvider = 'aad' | 'google' | 'development';
 export type SessionIdentity = {provider:IdentityProvider; subject:string; name:string};
@@ -38,13 +38,15 @@ export async function getSessionIdentity():Promise<SessionIdentity|null> {
     return {provider:'development',subject:'local-owner',name:'Local developer'};
   }
   const h = await headers();
-  return appServiceIdentity({
+  const identity=appServiceIdentity({
     authMode:process.env.APP_AUTH_MODE,
     siteName:process.env.WEBSITE_SITE_NAME,
     provider:h.get('x-ms-client-principal-idp'),
     subject:h.get('x-ms-client-principal-id'),
     name:h.get('x-ms-client-principal-name'),
   });
+  if (!identity || !matchesEasyAuthPrincipal(h.get('x-ms-client-principal'),identity.provider)) return null;
+  return identity;
 }
 
 function identityRequest(request:Request, identity:SessionIdentity) {
