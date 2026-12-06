@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext, canWrite } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { createMaintenanceTask, listMaintenanceTasks } from '@/lib/maintenance';
@@ -8,13 +8,14 @@ import { maintenanceTaskInputSchema, propertyIdSchema } from '@/lib/schemas';
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  if (!(await isAuthorized())) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
   if (!databaseConfigured()) return NextResponse.json({ error:'Database not configured' }, { status:503 });
   const propertyId = new URL(request.url).searchParams.get('propertyId') ?? undefined;
   if (propertyId && !propertyIdSchema.safeParse(propertyId).success)
     return NextResponse.json({ error:'Invalid property ID' }, { status:400 });
   try {
-    return NextResponse.json({ tasks: await listMaintenanceTasks(propertyId) });
+    return NextResponse.json({ tasks: await listMaintenanceTasks(auth,propertyId) });
   } catch (error) {
     console.error('Maintenance list failed',error);
     return isTransientSqlError(error)
@@ -24,7 +25,8 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  if (!(await isAuthorized())) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
   if (!databaseConfigured()) return NextResponse.json({ error:'Database not configured' }, { status:503 });
   let data: unknown;
   try { data = await request.json(); }
@@ -32,7 +34,8 @@ export async function POST(request: Request) {
   const parsed = maintenanceTaskInputSchema.safeParse(data);
   if (!parsed.success) return NextResponse.json({ error:'Invalid maintenance task', details:parsed.error.flatten() }, { status:400 });
   try {
-    const task = await createMaintenanceTask(parsed.data);
+    if (!canWrite(auth)) return NextResponse.json({ error:'Forbidden' }, { status:403 });
+    const task = await createMaintenanceTask(parsed.data,auth);
     if (!task) return NextResponse.json({ error:'Property not found' }, { status:404 });
     return NextResponse.json({ task }, { status:201 });
   } catch (error) {
