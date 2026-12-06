@@ -35,6 +35,7 @@ export function isAllowedAzurePrincipal({ authMode, siteName, principalId, allow
  * Trust these identity headers only behind Azure App Service Easy Auth.
  * The subject is the provider's immutable user identifier, NEVER the email.
  * @param {{authMode?:string,siteName?:string,provider?:string|null,subject?:string|null,name?:string|null}} data
+ * @returns {{provider:'aad'|'google',subject:string,name:string}|null}
  */
 export function appServiceIdentity({authMode,siteName,provider,subject,name}) {
   if (authMode !== 'azure' || !siteName?.trim()) return null;
