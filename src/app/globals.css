@@ -394,3 +394,37 @@ h3 { font-size:16px; margin:0; }
   .maintenance-task-actions button,.maintenance-editor-actions button { min-height:44px; }
   .maintenance-property-link { width:100%; }
 }
+
+/* Workspace and access administration */
+.access-console { display:grid; gap:20px; max-width:980px; }
+.access-console .panel > h2 { margin-bottom:12px; }
+.access-console .panel > p { margin-bottom:18px; }
+.access-member-list { display:grid; gap:10px; }
+.access-member { border:1px solid var(--line); border-radius:9px; padding:14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:start; gap:12px; }
+.access-member strong { font-size:14px; }
+.access-member p { margin-top:5px; }
+.access-subject { font-family:monospace; overflow-wrap:anywhere; }
+.access-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.access-editor-panel { margin-top:0; }
+.access-form { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:15px; margin-top:18px; }
+.access-form > label { display:flex; flex-direction:column; gap:6px; color:#536b58; font-size:12px; font-weight:600; min-width:0; }
+.access-form input:not([type="checkbox"]),.access-form select { min-height:44px; border:1px solid #c8d9ca; padding:10px; border-radius:7px; width:100%; max-width:100%; background:white; color:var(--ink); }
+.access-full { grid-column:1 / -1; }
+.access-properties { border:1px solid var(--line); border-radius:8px; padding:12px; display:grid; gap:8px; }
+.access-properties legend { font-size:12px; font-weight:700; }
+.access-properties label { display:flex; align-items:center; gap:9px; font-size:13px; }
+.sign-in-panel,.account-panel { width:min(550px,100%); }
+.sign-in-panel h1,.account-panel h1 { margin:0 0 18px; font-size:25px; }
+.sign-in-actions { display:grid; gap:12px; margin:22px 0; }
+.sign-in-link { display:block; padding:14px; font-size:14px; text-decoration:none; text-align:center; }
+.sign-in-link:hover { background:var(--accent-hover); color:white; }
+.account-identity { margin:18px 0; }
+.account-identity div { margin-bottom:16px; }
+.account-identity dt { color:var(--muted); font-size:12px; font-weight:700; }
+.account-identity dd { margin:6px 0; overflow-wrap:anywhere; font-size:14px; }
+.account-panel > a { display:block; margin-top:16px; color:var(--accent); }
+@media (max-width:700px) {
+  .access-form { grid-template-columns:minmax(0,1fr); }
+  .access-form input:not([type="checkbox"]),.access-form select { font-size:16px; }
+  .access-member { padding:12px; }
+}
