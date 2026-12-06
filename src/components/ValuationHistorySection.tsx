@@ -114,7 +114,7 @@ export default function ValuationHistorySection({ propertyId, valuations, canEdi
                       <td className="valuation-amount">{money(row.EstimatedValue)}</td>
                       <td>{row.SourceName}</td>
                       <td className="valuation-amount">{displayChange(row.change)}</td>
-                      <td className="valuation-actions">{canEdit && (
+                      <td className="valuation-actions">{canEdit && (<>
                         <button type="button" className="valuation-edit-button"
                           disabled={deletingId !== null || editingId !== null}
                           onClick={() => setEditingId(row.ValuationId)}
@@ -127,7 +127,7 @@ export default function ValuationHistorySection({ propertyId, valuations, canEdi
                           aria-label={'Delete valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
                           {deletingId === row.ValuationId ? 'Deleting…' : 'Delete'}
                         </button>
-                      )}</td>
+                      </>)}</td>
                     </tr>
                     {editingId === row.ValuationId && (
                       <ValuationEditRow
