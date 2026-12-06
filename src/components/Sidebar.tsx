@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 
 export default function Sidebar() {
@@ -23,7 +24,7 @@ export default function Sidebar() {
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <div className="sidebar-header">
         <div className="brand">
-          <div className="brand-symbol" aria-hidden="true">N</div>
+          <Image className="brand-symbol" src="/icon.svg" width={38} height={38} alt="" unoptimized />
           <div><strong>Wabi Sabi</strong><span>PROPERTY MANAGEMENT</span></div>
         </div>
         <button ref={menuButton} className="sidebar-mobile-toggle" type="button"
