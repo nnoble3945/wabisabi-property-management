@@ -4,7 +4,7 @@ import Sidebar from '@/components/Sidebar';
 import PortfolioFinancialOverview from '@/components/PortfolioFinancialOverview';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
-import { getWorkspaceContext } from '@/lib/auth';
+import { getSessionIdentity, getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
 import { listMaintenanceTasks } from '@/lib/maintenance';
@@ -20,7 +20,7 @@ function iconFor(type: PropertyRecord['PropertyType']) {
 
 export default async function Dashboard() {
   const auth = await getWorkspaceContext();
-  if (!auth) redirect('/unauthorized');
+  if (!auth) redirect((await getSessionIdentity()) ? '/unauthorized' : '/signin');
 
   const configured = databaseConfigured();
   let properties: PropertyRecord[] = [];
