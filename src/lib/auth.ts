@@ -13,11 +13,15 @@ export type WorkspaceContext = {
   workspaceId:string; workspaceName:string; role:WorkspaceRole; accessMode:AccessMode;
 };
 
-const scopeCondition = `p.WorkspaceId = @WorkspaceId AND
-  (@AccessMode = 'ALL' OR EXISTS (
-    SELECT 1 FROM dbo.PropertyAccess AS grantAccess
-    WHERE grantAccess.PropertyId = p.PropertyId AND grantAccess.UserId = @UserId
-  ))`;
+const scopeCondition = `p.WorkspaceId = @WorkspaceId AND EXISTS (
+  SELECT 1 FROM dbo.WorkspaceMember AS allowedMember
+  WHERE allowedMember.WorkspaceId = @WorkspaceId
+    AND allowedMember.UserId = @UserId AND allowedMember.IsActive = 1
+    AND (allowedMember.AccessMode = 'ALL' OR EXISTS (
+      SELECT 1 FROM dbo.PropertyAccess AS grantAccess
+      WHERE grantAccess.PropertyId = p.PropertyId AND grantAccess.UserId = @UserId
+    ))
+)`;
 
 /**
  * Microsoft Entra and Google identities are issued by Azure Easy Auth.
