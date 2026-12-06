@@ -118,6 +118,7 @@ Changing or revoking membership takes effect on the next request.
 Use two **real, independently authenticated** browser profiles, one for
 the existing owner and one for the new Google user.
 
+- [ ] Attempt to supply forged `X-MS-CLIENT-PRINCIPAL-*` headers from a browser/curl request. Confirm App Service strips or rejects untrusted identity headers and no unauthorized data is exposed.
 - [ ] An unapproved Google user cannot access `/`, `/maintenance`,
       `/properties/<id>` or API data.
 - [ ] An unapproved Google user can view only their provider and identity code.
