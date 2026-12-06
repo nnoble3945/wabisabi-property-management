@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&display=swap');
 @import 'tailwindcss';
 /* Forest-green interface theme: keep status/warning/error colors independent. */
 :root {
@@ -461,10 +462,13 @@ h3 { font-size:16px; margin:0; }
 .auth-brand-divider { width:1px; height:69px; background:rgba(243,240,223,.76); flex-shrink:0; }
 .auth-brand-name {
   display:block;
-  font-family:Georgia,'Times New Roman',serif;
-  font-size:clamp(32px,3vw,44px);
-  line-height:1.05;
-  letter-spacing:-1.3px;
+  font-family:Montserrat,'Avenir Next','Century Gothic','Segoe UI',sans-serif;
+  font-size:clamp(30px,3vw,41px);
+  font-weight:500;
+  line-height:1.12;
+  letter-spacing:.12em;
+  text-transform:lowercase;
+  white-space:nowrap;
   color:#f3f0df;
 }
 .auth-brand-subtitle {
@@ -575,7 +579,7 @@ h3 { font-size:16px; margin:0; }
   .auth-brand { gap:13px; }
   .auth-fir { width:48px; height:58px; }
   .auth-brand-divider { height:47px; }
-  .auth-brand-name { font-size:30px; }
+  .auth-brand-name { font-size:clamp(23px,5.7vw,30px); letter-spacing:.085em; }
   .auth-brand-subtitle { font-size:8px; letter-spacing:2.1px; margin-top:6px; }
   .auth-content { margin-top:32px; }
   .auth-landing h1 { font-size:clamp(34px,9vw,47px); line-height:1.12; letter-spacing:-.9px; }
@@ -584,7 +588,7 @@ h3 { font-size:16px; margin:0; }
 }
 @media(max-width:360px) {
   .auth-fir { width:40px; height:50px; }
-  .auth-brand-name { font-size:26px; }
+  .auth-brand-name { font-size:22px; letter-spacing:.075em; }
   .auth-brand-subtitle { font-size:7px; letter-spacing:1.8px; }
   .auth-glass { padding:24px 18px; }
 }
