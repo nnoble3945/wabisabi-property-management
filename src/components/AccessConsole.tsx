@@ -108,9 +108,10 @@ export default function AccessConsole({members,properties,workspaces,isPlatformA
             onChange={e=>setDraft(p=>({...p,subject:e.target.value}))}/>
         </label>
         <label>Role
-          <select value={draft.role} onChange={e=>setDraft(p=>({...p,role:e.target.value as Role,
-            accessMode:e.target.value==='OWNER'?'ALL':p.accessMode}))}>
-            <option value="OWNER">Owner</option><option value="EDITOR">Editor</option><option value="VIEWER">Viewer</option>
+          <select value={draft.role} disabled={editing && draft.role==='OWNER'}
+            onChange={e=>setDraft(p=>({...p,role:e.target.value as Role}))}>
+            <option value="OWNER" disabled={!editing || draft.role!=='OWNER'}>Owner</option>
+            <option value="EDITOR">Editor</option><option value="VIEWER">Viewer</option>
           </select>
         </label>
         <label>Property access
