@@ -13,7 +13,10 @@ test('sign-in uses shared Douglas fir and forest landing layout', () => {
   assert.match(signin, /Manage your properties with clarity/);
   assert.match(shell, /src="\/fir-mark\.svg"/);
   assert.match(shell, /alt=""/);
-  assert.match(shell, /className="auth-brand-name">wabi sabi<\/span>/);
+  assert.match(shell, /<BrandWordmark \/>/);
+  const wordmark = source('../src/components/BrandWordmark.tsx');
+  assert.match(wordmark, /brand-wordmark">wabi sabi<\/span>/);
+  assert.match(wordmark, /const descriptor = 'PROPERTY MANAGEMENT'/);
   assert.match(fir, /<svg /);
   assert.doesNotMatch(signin, /Track your properties and maintenance/);
 });
@@ -52,8 +55,10 @@ test('forest login CSS is scoped, responsive and keyboard accessible', () => {
   assert.match(css, /url\('\/images\/wabisabi-forest\.webp'\)/);
   assert.match(css, /\.auth-glass \{/);
   assert.match(css, /font-family:Montserrat,'Avenir Next','Century Gothic','Segoe UI',sans-serif/);
-  assert.match(css, /letter-spacing:\.12em/);
-  assert.match(css, /text-transform:lowercase/);
+  assert.match(css, /--brand-wordmark-spacing:\.12em/);
+  assert.match(css, /\.brand-descriptor \{[^}]*display:flex;[^}]*justify-content:space-between;/);
+  assert.match(css, /\.auth-landing h1 \{[^}]*font-family:Montserrat/);
+  assert.match(css, /grid-template-columns:max-content/);
   assert.match(css, /backdrop-filter:blur\(18px\)/);
   assert.match(css, /\.auth-provider:focus-visible/);
   assert.match(css, /@media\(max-width:700px\)/);
