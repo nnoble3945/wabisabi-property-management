@@ -1,6 +1,7 @@
 import 'server-only';
 import sql, { type Request } from 'mssql';
 import { getPool } from '@/lib/db';
+import { scopeRequest, propertyScopeSQL, type WorkspaceContext } from '@/lib/auth';
 import type { CreatePropertyInput } from '@/lib/schemas';
 
 export type PropertyRecord = {
@@ -32,57 +33,60 @@ function addPropertyInputs(request: Request, data: CreatePropertyInput) {
     .input('PurchasePrice', sql.Decimal(19, 2), data.purchasePrice ?? null);
 }
 
-export async function listProperties(): Promise<PropertyRecord[]> {
+export async function listProperties(ctx:WorkspaceContext): Promise<PropertyRecord[]> {
   const pool = await getPool();
-  const result = await pool.request().query<PropertyRecord>(`
+  const result = await scopeRequest(pool.request(),ctx).query<PropertyRecord>(`
     SELECT ${propertyColumns}
-    FROM dbo.Property WHERE IsActive = 1 ORDER BY Name ASC
+    FROM dbo.Property AS p WHERE p.IsActive = 1 AND ${propertyScopeSQL} ORDER BY p.Name ASC
   `);
   return result.recordset;
 }
 
-export async function getProperty(propertyId: string): Promise<PropertyRecord | null> {
+export async function getProperty(propertyId: string,ctx:WorkspaceContext): Promise<PropertyRecord | null> {
   const pool = await getPool();
-  const result = await pool.request()
+  const result = await scopeRequest(pool.request(),ctx)
     .input('PropertyId', sql.UniqueIdentifier, propertyId)
     .query<PropertyRecord>(`
       SELECT ${propertyColumns}
-      FROM dbo.Property WHERE PropertyId = @PropertyId AND IsActive = 1
+      FROM dbo.Property AS p WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL}
     `);
   return result.recordset[0] ?? null;
 }
 
-export async function createProperty(data: CreatePropertyInput): Promise<PropertyRecord> {
+export async function createProperty(data: CreatePropertyInput,ctx:WorkspaceContext): Promise<PropertyRecord> {
+  if (ctx.role === 'VIEWER' || ctx.accessMode !== 'ALL') throw new Error('Property creation not permitted');
   const pool = await getPool();
-  const result = await addPropertyInputs(pool.request(), data)
+  const result = await addPropertyInputs(scopeRequest(pool.request(),ctx), data)
     .query<PropertyRecord>(`
       DECLARE @Created TABLE (PropertyId uniqueidentifier);
       INSERT INTO dbo.Property (
-        Name, PropertyType, AddressLine1, City, [State], PostalCode, AcquisitionDate, PurchasePrice
+        Name, PropertyType, AddressLine1, City, [State], PostalCode, AcquisitionDate, PurchasePrice, WorkspaceId
       )
       OUTPUT INSERTED.PropertyId INTO @Created
-      VALUES (
-        @Name, @PropertyType, @AddressLine1, @City, @State, @PostalCode, @AcquisitionDate, @PurchasePrice
-      );
-      SELECT ${propertyColumns} FROM dbo.Property
-      WHERE PropertyId IN (SELECT PropertyId FROM @Created);
+      SELECT @Name, @PropertyType, @AddressLine1, @City, @State, @PostalCode, @AcquisitionDate, @PurchasePrice, @WorkspaceId
+      WHERE EXISTS(SELECT 1 FROM dbo.WorkspaceMember AS m WHERE m.UserId=@UserId
+        AND m.WorkspaceId=@WorkspaceId AND m.IsActive=1 AND m.[Role] IN ('OWNER','EDITOR') AND m.AccessMode='ALL');
+      SELECT ${propertyColumns} FROM dbo.Property AS p
+      WHERE p.PropertyId IN (SELECT PropertyId FROM @Created) AND ${propertyScopeSQL};
     `);
   return result.recordset[0];
 }
 
-export async function updateProperty(propertyId: string, data: CreatePropertyInput): Promise<PropertyRecord | null> {
+export async function updateProperty(propertyId: string, data: CreatePropertyInput,ctx:WorkspaceContext): Promise<PropertyRecord | null> {
+  if (ctx.role === 'VIEWER') return null;
   const pool = await getPool();
-  const result = await addPropertyInputs(pool.request(), data)
+  const result = await addPropertyInputs(scopeRequest(pool.request(),ctx), data)
     .input('PropertyId', sql.UniqueIdentifier, propertyId)
     .query<PropertyRecord>(`
-      UPDATE dbo.Property
+      UPDATE p
       SET Name = @Name, PropertyType = @PropertyType,
           AddressLine1 = @AddressLine1, City = @City, [State] = @State,
           PostalCode = @PostalCode, AcquisitionDate = @AcquisitionDate,
           PurchasePrice = @PurchasePrice, UpdatedAt = SYSUTCDATETIME()
-      WHERE PropertyId = @PropertyId AND IsActive = 1;
+      FROM dbo.Property AS p
+      WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL};
       SELECT ${propertyColumns}
-      FROM dbo.Property WHERE PropertyId = @PropertyId AND IsActive = 1;
+      FROM dbo.Property AS p WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL};
     `);
   return result.recordset[0] ?? null;
 }
