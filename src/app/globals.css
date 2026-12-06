@@ -21,8 +21,43 @@ button { cursor:pointer; }
 .sidebar { width:246px; background:var(--navy); color:#f4f8f3; padding:28px 16px; display:flex; flex-direction:column; flex-shrink:0; }
 .brand { display:flex; gap:12px; align-items:center; padding:0 10px 42px; }
 .brand-symbol { width:38px; height:38px; border:1px solid #799681; border-radius:11px; display:block; object-fit:cover; flex:0 0 auto; }
-.brand strong { font-size:19px; letter-spacing:.4px; display:block; }
-.brand span { display:block; color:#afc2b5; font-size:8px; letter-spacing:1.8px; margin-top:4px; }
+/* Both lockups use the wordmark's intrinsic width. The descriptor distributes
+   individual letters across that same grid track, including font fallbacks. */
+.brand-lockup {
+  display:inline-grid;
+  grid-template-columns:max-content;
+  align-content:center;
+  min-width:0;
+  font-family:Montserrat,'Avenir Next','Century Gothic','Segoe UI',sans-serif;
+}
+.brand-wordmark {
+  display:block;
+  white-space:nowrap;
+  font-size:var(--brand-wordmark-size);
+  font-weight:500;
+  line-height:1.1;
+  letter-spacing:var(--brand-wordmark-spacing,.1em);
+  color:var(--brand-wordmark-color,#f3f0df);
+}
+.brand-descriptor {
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-top:var(--brand-descriptor-gap,7px);
+  font-size:var(--brand-descriptor-size);
+  line-height:1;
+  font-weight:600;
+  color:var(--brand-descriptor-color,#f3f0df);
+}
+.brand-descriptor > span { flex:0 0 auto; }
+.brand .brand-lockup {
+  --brand-wordmark-size:19px;
+  --brand-wordmark-spacing:.085em;
+  --brand-descriptor-size:7px;
+  --brand-descriptor-color:#afc2b5;
+  --brand-descriptor-gap:5px;
+}
 .sidebar-group { color:#a1b8a8; font-size:10px; font-weight:700; letter-spacing:1.6px; padding:0 14px 12px; }
 .sidebar nav { display:flex; flex-direction:column; gap:6px; }
 .sidebar-link { text-decoration:none; color:#c2d3c5; display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:9px; font-size:18px; }
@@ -263,8 +298,7 @@ h3 { font-size:16px; margin:0; }
   .sidebar nav.sidebar-nav.is-open { display:flex; padding-top:16px; margin-top:12px; border-top:1px solid #476754; }
   .sidebar-nav .sidebar-link { min-height:48px; }
   .brand { min-width:0; }
-  .brand strong { font-size:17px; }
-  .brand span { font-size:8px; }
+  .brand .brand-lockup { --brand-wordmark-size:17px; --brand-descriptor-size:7px; }
   .content { width:100%; min-width:0; }
   .panel { min-width:0; }
 }
@@ -322,7 +356,7 @@ h3 { font-size:16px; margin:0; }
 }
 @media (max-width:380px) {
   .brand-symbol { width:33px; height:33px; }
-  .brand strong { font-size:15px; }
+  .brand .brand-lockup { --brand-wordmark-size:15px; --brand-descriptor-size:6.5px; }
   .sidebar-mobile-toggle { min-width:76px; }
   .portfolio-finance-mobile-card dl,.valuation-mobile-card dl { grid-template-columns:minmax(0,1fr); }
 }
@@ -460,30 +494,21 @@ h3 { font-size:16px; margin:0; }
 .auth-brand { display:flex; align-items:center; gap:21px; }
 .auth-fir { width:72px; height:72px; object-fit:contain; flex-shrink:0; }
 .auth-brand-divider { width:1px; height:69px; background:rgba(243,240,223,.76); flex-shrink:0; }
-.auth-brand-name {
-  display:block;
-  font-family:Montserrat,'Avenir Next','Century Gothic','Segoe UI',sans-serif;
-  font-size:clamp(30px,3vw,41px);
-  font-weight:500;
-  line-height:1.12;
-  letter-spacing:.12em;
-  text-transform:lowercase;
-  white-space:nowrap;
-  color:#f3f0df;
-}
-.auth-brand-subtitle {
-  display:block; margin-top:10px; font-size:10px; font-weight:600;
-  letter-spacing:4px; color:#f3f0df;
+.auth-brand .brand-lockup {
+  --brand-wordmark-size:clamp(30px,3vw,41px);
+  --brand-wordmark-spacing:.12em;
+  --brand-descriptor-size:10px;
+  --brand-descriptor-gap:10px;
 }
 .auth-content { margin-top:43px; }
 .auth-landing h1 {
-  font-family:Georgia,'Times New Roman',serif;
-  font-size:clamp(36px,4vw,57px);
-  line-height:1.08;
-  letter-spacing:-1.5px;
-  font-weight:400;
+  font-family:Montserrat,'Avenir Next','Century Gothic','Segoe UI',sans-serif;
+  font-size:clamp(29px,2.85vw,40px);
+  line-height:1.22;
+  letter-spacing:-.025em;
+  font-weight:500;
   color:#f3f0df;
-  margin:0 0 21px;
+  margin:0 0 18px;
 }
 .auth-landing .auth-lead {
   font-size:clamp(15px,1.5vw,19px);
@@ -548,7 +573,7 @@ h3 { font-size:16px; margin:0; }
   color:#f3f0df; font-size:15px; text-decoration:underline; text-underline-offset:4px;
 }
 .auth-assistance:hover { color:#fff; }
-.auth-access-content h1 { font-size:clamp(33px,3.7vw,49px); }
+.auth-access-content h1 { font-size:clamp(27px,2.65vw,37px); }
 .auth-account-action { margin-top:35px; max-width:360px; font-size:16px; }
 .auth-identity-details {
   display:grid; gap:17px; margin:29px 0 8px;
@@ -579,17 +604,24 @@ h3 { font-size:16px; margin:0; }
   .auth-brand { gap:13px; }
   .auth-fir { width:48px; height:58px; }
   .auth-brand-divider { height:47px; }
-  .auth-brand-name { font-size:clamp(23px,5.7vw,30px); letter-spacing:.085em; }
-  .auth-brand-subtitle { font-size:8px; letter-spacing:2.1px; margin-top:6px; }
+  .auth-brand .brand-lockup {
+    --brand-wordmark-size:clamp(23px,5.7vw,30px);
+    --brand-wordmark-spacing:.085em;
+    --brand-descriptor-size:8px;
+    --brand-descriptor-gap:7px;
+  }
   .auth-content { margin-top:32px; }
-  .auth-landing h1 { font-size:clamp(34px,9vw,47px); line-height:1.12; letter-spacing:-.9px; }
+  .auth-landing h1 { font-size:clamp(27px,7.4vw,36px); line-height:1.22; letter-spacing:-.02em; }
   .auth-provider { min-height:54px; font-size:15px; gap:13px; }
   .auth-provider-links { margin-top:27px; }
 }
 @media(max-width:360px) {
   .auth-fir { width:40px; height:50px; }
-  .auth-brand-name { font-size:22px; letter-spacing:.075em; }
-  .auth-brand-subtitle { font-size:7px; letter-spacing:1.8px; }
+  .auth-brand .brand-lockup {
+    --brand-wordmark-size:22px;
+    --brand-wordmark-spacing:.075em;
+    --brand-descriptor-size:7px;
+  }
   .auth-glass { padding:24px 18px; }
 }
 @media(prefers-reduced-motion:reduce) {
