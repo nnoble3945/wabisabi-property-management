@@ -37,6 +37,33 @@ schema change and requires Dev verification before inviting anyone.
   workflow; current administrators can add/revoke Editor and Viewer accounts.
 - No change to the financial calculation logic or maintenance scheduling.
 
+## Migration 004: SQL Server batch compilation
+
+SQL Server can report `Msg 207: Invalid column name 'WorkspaceId'` if
+`ALTER TABLE dbo.Property ADD WorkspaceId` and a subsequent `UPDATE` run
+in the same compiled batch. This was fixed by compiling the UPDATE,
+foreign key, and index creation through `sys.sp_executesql` after the
+column is added. The corrected migration also uses TRY/CATCH with rollback.
+
+If you attempted an earlier version, do **not** assume the migration
+succeeded because a later `GO` batch reported success. In your SQL
+query session, verify:
+
+```sql
+SELECT DB_NAME() AS DatabaseName,
+       @@TRANCOUNT AS OpenTransactions,
+       XACT_STATE() AS TransactionState,
+       COL_LENGTH('dbo.Property','WorkspaceId') AS WorkspaceIdColumnBytes;
+```
+
+If `OpenTransactions` is not zero, investigate the existing transaction
+before retrying. If it belongs only to the failed migration, roll it back
+in that session. If `WorkspaceIdColumnBytes` is NULL, the column is not
+present. Confirm you have a verified Dev backup/recovery point, fetch the
+corrected `sql/004_workspaces_access.sql`, and rerun the **entire** script
+in the authorized Dev database. The migration checks for existing
+objects so it can be rerun safely after an earlier failure.
+
 ## Deployment prerequisites (Dev first)
 
 1. **Back up** `sqldb-wabisabi-pm-dev`; verify you can restore it.
