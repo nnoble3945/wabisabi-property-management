@@ -18,7 +18,7 @@ test('valuation deletion is parameterized and requires both property and row ide
 test('DELETE route verifies authentication and rejects wrong property / invalid identifiers', () => {
   const route = contents('../src/app/api/properties/[id]/valuations/[valuationId]/route.ts');
   assert.match(route, /export async function DELETE\(/);
-  assert.match(route, /await isAuthorized\(\)/);
+  assert.match(route, /await getWorkspaceContext\(\)/);
   assert.match(route, /propertyIdSchema\.safeParse\(id\)/);
   assert.match(route, /propertyIdSchema\.safeParse\(valuationId\)/);
   assert.match(route, /await deleteValuation\(id, valuationId\)/);

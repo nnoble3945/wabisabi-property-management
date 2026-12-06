@@ -7,7 +7,7 @@ import CreatePropertyForm from '@/components/CreatePropertyForm';
 import MortgageEquitySection from '@/components/MortgageEquitySection';
 import ValuationHistorySection from '@/components/ValuationHistorySection';
 import { listMortgages, listValuations, type MortgageRecord, type ValuationRecord } from '@/lib/finances';
-import { isAuthorized } from '@/lib/auth';
+import { getSessionIdentity, getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { getProperty } from '@/lib/properties';
 import { propertyIdSchema } from '@/lib/schemas';
@@ -16,7 +16,8 @@ import { getPropertyTypeLabel, money } from '@/lib/labels.mjs';
 export const dynamic = 'force-dynamic';
 
 export default async function PropertyDetails({ params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAuthorized())) redirect('/unauthorized');
+  const auth = await getWorkspaceContext();
+  if (!auth) redirect((await getSessionIdentity()) ? '/unauthorized' : '/signin');
   const { id } = await params;
   if (!propertyIdSchema.safeParse(id).success) notFound();
 
@@ -25,7 +26,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
   }
   let property;
   try {
-    property = await getProperty(id);
+    property = await getProperty(id,auth);
   } catch (error) {
     console.error('Property detail error', error);
     if (isTransientSqlError(error)) {
@@ -50,7 +51,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar canManage={auth.role === 'OWNER'} />
       <main id="main-content" className="content">
         <div className="topbar">
           <Link className="property-back-link" href="/">Wabi Sabi / Portfolio</Link>
@@ -79,7 +80,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
           <section className="panel">
             <div className="profile-edit-heading">
               <div><h2>Manage profile</h2></div>
-              <CreatePropertyForm key={property.PropertyId} property={property} />
+              {auth.role !== 'VIEWER' && <CreatePropertyForm key={property.PropertyId} property={property} />}
             </div>
           </section>
           <section className="panel">
@@ -98,8 +99,8 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
               <RetryDatabaseButton />
             </div>
           : <>
-              <MortgageEquitySection propertyId={id} mortgages={mortgages} valuation={valuations[0] ?? null} />
-              <ValuationHistorySection propertyId={id} valuations={valuations} />
+              <MortgageEquitySection canEdit={auth.role !== 'VIEWER'} propertyId={id} mortgages={mortgages} valuation={valuations[0] ?? null} />
+              <ValuationHistorySection canEdit={auth.role !== 'VIEWER'} propertyId={id} valuations={valuations} />
             </>
         }
 

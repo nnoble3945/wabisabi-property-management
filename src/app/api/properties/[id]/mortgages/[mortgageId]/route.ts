@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext, canAccessProperty } from '@/lib/auth';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { databaseConfigured } from '@/lib/db';
 import { editMortgage } from '@/lib/finances';
@@ -9,7 +9,8 @@ export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string; mortgageId: string }> };
 
 export async function PATCH(request: Request, context: Context) {
-  if (!(await isAuthorized())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   const { id, mortgageId } = await context.params;
   if (!propertyIdSchema.safeParse(id).success || !propertyIdSchema.safeParse(mortgageId).success) {
     return NextResponse.json({ error: 'Invalid property or mortgage ID' }, { status: 400 });
@@ -21,6 +22,7 @@ export async function PATCH(request: Request, context: Context) {
   const parsed = mortgageInputSchema.safeParse(body);
   if (!parsed.success) return NextResponse.json({ error: 'Invalid mortgage data', details: parsed.error.flatten() }, { status: 400 });
   try {
+    if (!(await canAccessProperty(auth,id,true))) return NextResponse.json({ error:'Mortgage not found on this property' }, { status:404 });
     const mortgage = await editMortgage(id, mortgageId, parsed.data);
     if (!mortgage) return NextResponse.json({ error: 'Mortgage not found on this property' }, { status: 404 });
     return NextResponse.json({ mortgage });

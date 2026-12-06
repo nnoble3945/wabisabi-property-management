@@ -4,7 +4,7 @@ import Sidebar from '@/components/Sidebar';
 import PortfolioFinancialOverview from '@/components/PortfolioFinancialOverview';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
-import { isAuthorized } from '@/lib/auth';
+import { getSessionIdentity, getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
 import { listMaintenanceTasks } from '@/lib/maintenance';
@@ -19,7 +19,8 @@ function iconFor(type: PropertyRecord['PropertyType']) {
 }
 
 export default async function Dashboard() {
-  if (!(await isAuthorized())) redirect('/unauthorized');
+  const auth = await getWorkspaceContext();
+  if (!auth) redirect((await getSessionIdentity()) ? '/unauthorized' : '/signin');
 
   const configured = databaseConfigured();
   let properties: PropertyRecord[] = [];
@@ -29,13 +30,13 @@ export default async function Dashboard() {
   let financeError = false;
   let dbError: 'transient' | 'permanent' | null = null;
   if (configured) {
-    try { properties = await listProperties(); }
+    try { properties = await listProperties(auth); }
     catch (error) { console.error('Dashboard data error', error); dbError = isTransientSqlError(error) ? 'transient' : 'permanent'; }
     if (!dbError) {
-      try { [finances, forecastMortgages] = await Promise.all([listPortfolioFinances(), listPortfolioMortgageForecasts()]); }
+      try { [finances, forecastMortgages] = await Promise.all([listPortfolioFinances(auth), listPortfolioMortgageForecasts(auth)]); }
       catch (error) { console.error('Portfolio finance data error', error); financeError = true; }
       try {
-        const maintenance = await listMaintenanceTasks();
+        const maintenance = await listMaintenanceTasks(auth);
         activeMaintenanceCount = maintenance.filter(task => task.Status !== 'COMPLETED' && task.Status !== 'CANCELLED').length;
       } catch (error) { console.error('Maintenance count error', error); }
     }
@@ -43,7 +44,7 @@ export default async function Dashboard() {
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar canManage={auth.role === 'OWNER'} />
       <main id="main-content" className="content">
         <div className="topbar"><span>Wabi Sabi / Portfolio</span><span className="user-pill">PRIVATE ACCOUNT</span></div>
         <header className="page-heading"><div><h1>Portfolio</h1></div></header>
@@ -55,7 +56,7 @@ export default async function Dashboard() {
         {!configured && <div className="notice"><strong>Azure SQL setup required</strong><p>The interface is working, but the database is not connected. Set AZURE_SQL_SERVER and AZURE_SQL_DATABASE after provisioning Azure SQL, then run sql/001_init.sql.</p></div>}
         {dbError === 'transient' && <div className="notice" role="status"><strong>Database temporarily unavailable</strong><p>Azure SQL may be resuming after inactivity. Temporary connection failures are retried automatically. Please try again shortly.</p><RetryDatabaseButton /></div>}
         {dbError === 'permanent' && <div className="notice error" role="alert"><strong>Database connection or schema error</strong><p>Check Azure credentials, firewall/network access, database user permissions, and whether sql/001_init.sql has run. Server logs contain the technical detail.</p></div>}
-        <section className="panel property-panel"><div className="panel-heading"><div><h2>Property portfolio</h2></div>{configured && !dbError && <CreatePropertyForm />}</div>
+        <section className="panel property-panel"><div className="panel-heading"><div><h2>Property portfolio</h2></div>{configured && !dbError && auth.role !== 'VIEWER' && auth.accessMode === 'ALL' && <CreatePropertyForm />}</div>
           <div className="property-list">
             {properties.map((p) => <div className="property" key={p.PropertyId}><div className="property-icon">{iconFor(p.PropertyType)}</div><div className="property-details"><Link className="property-name-link" href={`/properties/${p.PropertyId}`}>{p.Name}</Link><span>{p.AddressLine1}, {p.City}, {p.State} {p.PostalCode}</span></div><span className="type-pill">{getPropertyTypeLabel(p.PropertyType)}</span></div>)}
             {properties.length === 0 && !dbError && <div className="empty-state"><div className="empty-icon">⌂</div><strong>No properties added</strong><p>{configured && !dbError ? 'Add a property to begin tracking it.' : 'Connect Azure SQL to add properties.'}</p></div>}

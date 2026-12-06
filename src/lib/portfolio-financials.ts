@@ -1,5 +1,6 @@
 import 'server-only';
 import { getPool } from '@/lib/db';
+import { scopeRequest, propertyScopeSQL, type WorkspaceContext } from '@/lib/auth';
 
 /**
  * One round trip for all active property financial snapshots.
@@ -20,9 +21,9 @@ export type PortfolioFinanceRow = {
   OldestBalanceDate: string | null;
 };
 
-export async function listPortfolioFinances(): Promise<PortfolioFinanceRow[]> {
+export async function listPortfolioFinances(ctx:WorkspaceContext): Promise<PortfolioFinanceRow[]> {
   const pool = await getPool();
-  const result = await pool.request().query<PortfolioFinanceRow>(`
+  const result = await scopeRequest(pool.request(),ctx).query<PortfolioFinanceRow>(`
     SELECT p.PropertyId, p.Name, p.PropertyType,
       CONVERT(varchar(10), p.AcquisitionDate, 23) AS AcquisitionDate,
       v.EstimatedValue,
@@ -46,7 +47,7 @@ export async function listPortfolioFinances(): Promise<PortfolioFinanceRow[]> {
       FROM dbo.Mortgage AS mortgage
       WHERE mortgage.PropertyId = p.PropertyId AND mortgage.IsActive = 1
     ) AS m
-    WHERE p.IsActive = 1
+    WHERE p.IsActive = 1 AND ${propertyScopeSQL}
     ORDER BY p.Name ASC;
   `);
   return result.recordset;
@@ -62,16 +63,16 @@ export type PortfolioMortgageForecastRow = {
   MaturityDate: string | null;
 };
 
-export async function listPortfolioMortgageForecasts(): Promise<PortfolioMortgageForecastRow[]> {
+export async function listPortfolioMortgageForecasts(ctx:WorkspaceContext): Promise<PortfolioMortgageForecastRow[]> {
   const pool = await getPool();
-  const result = await pool.request().query<PortfolioMortgageForecastRow>(`
+  const result = await scopeRequest(pool.request(),ctx).query<PortfolioMortgageForecastRow>(`
     SELECT m.MortgageId, m.PropertyId, m.CurrentBalance,
       CONVERT(varchar(10), m.BalanceAsOfDate, 23) AS BalanceAsOfDate,
       m.InterestRatePct,
       CONVERT(varchar(10), m.MaturityDate, 23) AS MaturityDate
     FROM dbo.Mortgage AS m
     INNER JOIN dbo.Property AS p ON p.PropertyId = m.PropertyId AND p.IsActive = 1
-    WHERE m.IsActive = 1;
+    WHERE m.IsActive = 1 AND ${propertyScopeSQL};
   `);
   return result.recordset;
 }

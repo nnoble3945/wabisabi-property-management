@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext, canAccessProperty } from '@/lib/auth';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { databaseConfigured } from '@/lib/db';
 import { deleteValuation, editValuation } from '@/lib/finances';
@@ -9,7 +9,8 @@ export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string; valuationId: string }> };
 
 export async function DELETE(_request: Request, context: Context) {
-  if (!(await isAuthorized())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { id, valuationId } = await context.params;
   if (!propertyIdSchema.safeParse(id).success || !propertyIdSchema.safeParse(valuationId).success) {
@@ -18,6 +19,7 @@ export async function DELETE(_request: Request, context: Context) {
   if (!databaseConfigured()) return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
 
   try {
+    if (!(await canAccessProperty(auth,id,true))) return NextResponse.json({ error:'Valuation not found on this property' }, { status:404 });
     const deleted = await deleteValuation(id, valuationId);
     if (!deleted) return NextResponse.json({ error: 'Valuation not found on this property' }, { status: 404 });
     return new Response(null, { status: 204 });
@@ -30,7 +32,8 @@ export async function DELETE(_request: Request, context: Context) {
 }
 
 export async function PATCH(request: Request, context: Context) {
-  if (!(await isAuthorized())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { id, valuationId } = await context.params;
   if (!propertyIdSchema.safeParse(id).success || !propertyIdSchema.safeParse(valuationId).success) {
@@ -47,6 +50,7 @@ export async function PATCH(request: Request, context: Context) {
   }
 
   try {
+    if (!(await canAccessProperty(auth,id,true))) return NextResponse.json({ error:'Valuation not found on this property' }, { status:404 });
     const valuation = await editValuation(id, valuationId, parsed.data);
     if (!valuation) return NextResponse.json({ error: 'Valuation not found on this property' }, { status: 404 });
     return NextResponse.json({ valuation });

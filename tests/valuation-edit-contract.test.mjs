@@ -22,7 +22,7 @@ test('valuation editing updates the existing row using both property and valuati
 test('PATCH authorizes, validates input, returns 404 when row absent, and handles errors', () => {
   const route = contents('../src/app/api/properties/[id]/valuations/[valuationId]/route.ts');
   assert.match(route, /export async function PATCH\(/);
-  assert.match(route, /await isAuthorized\(\)/);
+  assert.match(route, /await getWorkspaceContext\(\)/);
   assert.match(route, /propertyIdSchema\.safeParse\(id\)/);
   assert.match(route, /propertyIdSchema\.safeParse\(valuationId\)/);
   assert.match(route, /valuationInputSchema\.safeParse\(body\)/);
