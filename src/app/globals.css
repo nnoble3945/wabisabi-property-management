@@ -428,3 +428,157 @@ h3 { font-size:16px; margin:0; }
   .access-form input:not([type="checkbox"]),.access-form select { font-size:16px; }
   .access-member { padding:12px; }
 }
+
+/* Sign-in / access-required landing — scoped so portfolio screens stay unchanged. */
+.auth-landing {
+  min-height:100vh;
+  min-height:100svh;
+  display:flex;
+  align-items:center;
+  padding:clamp(24px,6vw,112px);
+  background-color:#172b22;
+  background-image:
+    linear-gradient(95deg,rgba(10,31,22,.50) 0%,rgba(11,32,23,.31) 51%,rgba(10,28,21,.34) 100%),
+    url('/images/wabisabi-forest.webp'),
+    url('https://www.sanctumaspen.com/assets/images-new/sanctum-aspen-location-2.webp');
+  background-repeat:no-repeat;
+  background-size:cover,cover,cover;
+  background-position:center,center 53%,center 53%;
+}
+.auth-glass {
+  width:min(680px,100%);
+  border:1px solid rgba(246,246,231,.46);
+  border-radius:26px;
+  padding:clamp(28px,4.25vw,58px);
+  background:linear-gradient(125deg,rgba(19,43,31,.77),rgba(22,47,33,.66));
+  backdrop-filter:blur(18px) saturate(90%);
+  -webkit-backdrop-filter:blur(18px) saturate(90%);
+  box-shadow:0 22px 75px rgba(3,20,13,.3);
+  color:#f3f0df;
+}
+.auth-brand { display:flex; align-items:center; gap:21px; }
+.auth-fir { width:72px; height:72px; object-fit:contain; flex-shrink:0; }
+.auth-brand-divider { width:1px; height:69px; background:rgba(243,240,223,.76); flex-shrink:0; }
+.auth-brand-name {
+  display:block;
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:clamp(32px,3vw,44px);
+  line-height:1.05;
+  letter-spacing:-1.3px;
+  color:#f3f0df;
+}
+.auth-brand-subtitle {
+  display:block; margin-top:10px; font-size:10px; font-weight:600;
+  letter-spacing:4px; color:#f3f0df;
+}
+.auth-content { margin-top:43px; }
+.auth-landing h1 {
+  font-family:Georgia,'Times New Roman',serif;
+  font-size:clamp(36px,4vw,57px);
+  line-height:1.08;
+  letter-spacing:-1.5px;
+  font-weight:400;
+  color:#f3f0df;
+  margin:0 0 21px;
+}
+.auth-landing .auth-lead {
+  font-size:clamp(15px,1.5vw,19px);
+  line-height:1.5;
+  color:#f5f3e9;
+  max-width:490px;
+  margin:0;
+}
+.auth-provider-links { display:grid; gap:13px; margin-top:38px; }
+.auth-provider {
+  min-height:60px;
+  width:100%;
+  border-radius:13px;
+  display:flex; align-items:center; justify-content:center;
+  gap:22px;
+  padding:12px 22px;
+  font-size:18px;
+  font-weight:600;
+  text-decoration:none;
+  transition:background-color .18s ease,transform .18s ease;
+}
+.auth-provider:focus-visible,.auth-assistance:focus-visible {
+  outline:3px solid #fff;
+  outline-offset:4px;
+}
+.auth-provider:hover { transform:translateY(-1px); }
+.auth-provider-microsoft {
+  border:1px solid rgba(158,196,160,.55);
+  background:linear-gradient(180deg,rgba(43,101,72,.95),rgba(20,67,42,.94));
+  color:#f9f9f2;
+}
+.auth-provider-microsoft:hover {
+  background:linear-gradient(180deg,#347858,#21593d);
+  color:#fff;
+}
+.auth-provider-google {
+  border:1px solid rgba(255,255,255,.74);
+  background:rgba(250,252,244,.94);
+  color:#182e23;
+}
+.auth-provider-google:hover { background:#fff; color:#14291d; }
+.auth-microsoft-mark {
+  width:25px; height:25px; flex:0 0 25px;
+  display:grid; grid-template-columns:repeat(2,1fr); grid-template-rows:repeat(2,1fr);
+  gap:2px;
+}
+.auth-microsoft-mark i:nth-child(1){background:#f25022}
+.auth-microsoft-mark i:nth-child(2){background:#7fba00}
+.auth-microsoft-mark i:nth-child(3){background:#00a4ef}
+.auth-microsoft-mark i:nth-child(4){background:#ffb900}
+.auth-google-mark {
+  font-size:28px; font-weight:800; line-height:1;
+  font-family:Arial,Helvetica,sans-serif;
+  color:#4285f4;
+  background:conic-gradient(#4285f4 0deg 100deg,#34a853 100deg 170deg,#fbbc05 170deg 245deg,#ea4335 245deg 310deg,#4285f4 310deg);
+  -webkit-background-clip:text;
+  background-clip:text;
+  -webkit-text-fill-color:transparent;
+}
+.auth-assistance {
+  display:inline-block; margin-top:27px;
+  color:#f3f0df; font-size:15px; text-decoration:underline; text-underline-offset:4px;
+}
+.auth-assistance:hover { color:#fff; }
+.auth-access-content h1 { font-size:clamp(33px,3.7vw,49px); }
+.auth-account-action { margin-top:35px; max-width:360px; font-size:16px; }
+.auth-landing .auth-access-note {
+  margin-top:18px; max-width:445px;
+  font-size:14px; line-height:1.55; color:#f5f3e9;
+}
+@media(max-width:700px) {
+  .auth-landing {
+    align-items:flex-start;
+    padding:24px 15px;
+    background-position:center,54% center,54% center;
+  }
+  .auth-glass { margin:auto 0; border-radius:19px; padding:27px 23px 31px; }
+  .auth-brand { gap:13px; }
+  .auth-fir { width:48px; height:58px; }
+  .auth-brand-divider { height:47px; }
+  .auth-brand-name { font-size:30px; }
+  .auth-brand-subtitle { font-size:8px; letter-spacing:2.1px; margin-top:6px; }
+  .auth-content { margin-top:32px; }
+  .auth-landing h1 { font-size:clamp(34px,9vw,47px); line-height:1.12; letter-spacing:-.9px; }
+  .auth-provider { min-height:54px; font-size:15px; gap:13px; }
+  .auth-provider-links { margin-top:27px; }
+}
+@media(max-width:360px) {
+  .auth-fir { width:40px; height:50px; }
+  .auth-brand-name { font-size:26px; }
+  .auth-brand-subtitle { font-size:7px; letter-spacing:1.8px; }
+  .auth-glass { padding:24px 18px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .auth-provider { transition:none; }
+  .auth-provider:hover { transform:none; }
+}
+@media(forced-colors:active) {
+  .auth-glass { border:1px solid CanvasText; }
+  .auth-google-mark { background:none; -webkit-text-fill-color:ButtonText; }
+  .auth-provider { border:1px solid ButtonText; }
+}
