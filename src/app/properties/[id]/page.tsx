@@ -83,6 +83,14 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
               <CreatePropertyForm key={property.PropertyId} property={property} />
             </div>
           </section>
+          <section className="panel">
+            <div className="profile-edit-heading">
+              <div><h2>Maintenance</h2><p>Review repairs, scheduled work and maintenance history for this property.</p></div>
+              <Link className="primary-button maintenance-property-link" href={'/maintenance?propertyId=' + property.PropertyId}>
+                View maintenance tasks
+              </Link>
+            </div>
+          </section>
         </div>
         {financeError
           ? <div className="notice error" role="alert">
