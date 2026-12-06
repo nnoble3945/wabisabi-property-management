@@ -15,7 +15,7 @@ schema change and requires Dev verification before inviting anyone.
 
 - One workspace per user identity. Each workspace contains its own properties,
   maintenance records, mortgages, valuations and portfolio summaries.
-- Roles: **Owner** (all properties and member management), **Editor**
+- Roles: **one Owner per workspace** (all properties and member management), **Editor**
   (manage allowed properties), **Viewer** (read allowed properties).
 - Optional **Selected properties** restricts Editor/Viewer access to a list.
   Selected-property Editors cannot create a new property; an Owner must grant
@@ -33,6 +33,8 @@ schema change and requires Dev verification before inviting anyone.
   distinct accounts unless an owner explicitly registers both identities
   (future account-linking work).
 - No user email invitation delivery or automatic self-registration in v1.
+- Transferring ownership or creating additional Owners needs a later dedicated
+  workflow; current administrators can add/revoke Editor and Viewer accounts.
 - No change to the financial calculation logic or maintenance scheduling.
 
 ## Deployment prerequisites (Dev first)
