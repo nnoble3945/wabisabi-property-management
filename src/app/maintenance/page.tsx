@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import MaintenanceRegister from '@/components/MaintenanceRegister';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
-import { getWorkspaceContext } from '@/lib/auth';
+import { getSessionIdentity, getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
@@ -15,7 +15,7 @@ export default async function MaintenancePage({
   searchParams,
 }: { searchParams:Promise<{propertyId?:string}> }) {
   const auth = await getWorkspaceContext();
-  if (!auth) redirect('/unauthorized');
+  if (!auth) redirect((await getSessionIdentity()) ? '/unauthorized' : '/signin');
   const query = await searchParams;
   const requestedId = query.propertyId && propertyIdSchema.safeParse(query.propertyId).success
     ? query.propertyId : '';
