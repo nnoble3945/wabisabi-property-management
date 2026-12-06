@@ -7,7 +7,7 @@ import CreatePropertyForm from '@/components/CreatePropertyForm';
 import MortgageEquitySection from '@/components/MortgageEquitySection';
 import ValuationHistorySection from '@/components/ValuationHistorySection';
 import { listMortgages, listValuations, type MortgageRecord, type ValuationRecord } from '@/lib/finances';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { getProperty } from '@/lib/properties';
 import { propertyIdSchema } from '@/lib/schemas';
@@ -16,7 +16,8 @@ import { getPropertyTypeLabel, money } from '@/lib/labels.mjs';
 export const dynamic = 'force-dynamic';
 
 export default async function PropertyDetails({ params }: { params: Promise<{ id: string }> }) {
-  if (!(await isAuthorized())) redirect('/unauthorized');
+  const auth = await getWorkspaceContext();
+  if (!auth) redirect('/unauthorized');
   const { id } = await params;
   if (!propertyIdSchema.safeParse(id).success) notFound();
 
@@ -25,7 +26,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
   }
   let property;
   try {
-    property = await getProperty(id);
+    property = await getProperty(id,auth);
   } catch (error) {
     console.error('Property detail error', error);
     if (isTransientSqlError(error)) {
