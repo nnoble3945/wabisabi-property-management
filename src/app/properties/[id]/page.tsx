@@ -51,7 +51,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar canManage={auth.role === 'OWNER'} />
       <main id="main-content" className="content">
         <div className="topbar">
           <Link className="property-back-link" href="/">Wabi Sabi / Portfolio</Link>
