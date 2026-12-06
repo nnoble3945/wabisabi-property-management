@@ -58,6 +58,7 @@ export async function saveWorkspaceMember(ctx:WorkspaceContext,data:MemberChange
   const pool=await getPool();
   await pool.request()
     .input('WorkspaceId',sql.UniqueIdentifier,ctx.workspaceId)
+    .input('ActorId',sql.UniqueIdentifier,ctx.userId)
     .input('Provider',sql.VarChar(20),data.provider)
     .input('Subject',sql.NVarChar(250),data.subject)
     .input('DisplayName',sql.NVarChar(150),data.displayName)
@@ -86,6 +87,10 @@ export async function saveWorkspaceMember(ctx:WorkspaceContext,data:MemberChange
           THROW 51061,'Cannot demote a workspace owner',1;
         UPDATE dbo.AppUser SET DisplayName=@DisplayName,IsActive=1 WHERE UserId=@Target;
       END;
+      -- v1 has one workspace owner. Editors and Viewers can be added or revoked;
+      -- ownership transfer requires a separate explicit workflow.
+      IF @Role='OWNER' AND @Target<>@ActorId
+        THROW 51066,'Creating another workspace owner is not supported',1;
       -- All selected property IDs must belong to the current workspace.
       IF EXISTS (
         SELECT 1 FROM OPENJSON(@Ids) j
