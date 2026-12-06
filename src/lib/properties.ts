@@ -84,7 +84,10 @@ export async function updateProperty(propertyId: string, data: CreatePropertyInp
           PostalCode = @PostalCode, AcquisitionDate = @AcquisitionDate,
           PurchasePrice = @PurchasePrice, UpdatedAt = SYSUTCDATETIME()
       FROM dbo.Property AS p
-      WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL};
+      WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL}
+        AND EXISTS (SELECT 1 FROM dbo.WorkspaceMember m
+          WHERE m.UserId=@UserId AND m.WorkspaceId=@WorkspaceId
+            AND m.IsActive=1 AND m.[Role] IN ('OWNER','EDITOR'));
       SELECT ${propertyColumns}
       FROM dbo.Property AS p WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL};
     `);
