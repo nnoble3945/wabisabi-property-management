@@ -7,6 +7,7 @@ import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { isAuthorized } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
+import { listMaintenanceTasks } from '@/lib/maintenance';
 import { listPortfolioFinances, listPortfolioMortgageForecasts, type PortfolioFinanceRow, type PortfolioMortgageForecastRow } from '@/lib/portfolio-financials';
 import { getPropertyTypeLabel } from '@/lib/labels.mjs';
 import Link from "next/link";
@@ -23,6 +24,7 @@ export default async function Dashboard() {
   const configured = databaseConfigured();
   let properties: PropertyRecord[] = [];
   let finances: PortfolioFinanceRow[] = [];
+  let activeMaintenanceCount: number | null = null;
   let forecastMortgages: PortfolioMortgageForecastRow[] = [];
   let financeError = false;
   let dbError: 'transient' | 'permanent' | null = null;
@@ -32,6 +34,10 @@ export default async function Dashboard() {
     if (!dbError) {
       try { [finances, forecastMortgages] = await Promise.all([listPortfolioFinances(), listPortfolioMortgageForecasts()]); }
       catch (error) { console.error('Portfolio finance data error', error); financeError = true; }
+      try {
+        const maintenance = await listMaintenanceTasks();
+        activeMaintenanceCount = maintenance.filter(task => task.Status !== 'COMPLETED' && task.Status !== 'CANCELLED').length;
+      } catch (error) { console.error('Maintenance count error', error); }
     }
   }
 
@@ -43,7 +49,7 @@ export default async function Dashboard() {
         <header className="page-heading"><div><div className="eyebrow">PORTFOLIO OPERATIONS</div><h1>Your properties</h1><p>One place to track the homes, rentals, and the work that keeps them running.</p></div></header>
         <section className="stats" aria-label="Portfolio summary">
           <div className="stat"><span className="stat-label">Properties</span><strong>{dbError ? '—' : properties.length}</strong><span className="stat-foot">in your portfolio</span></div>
-          <div className="stat"><span className="stat-label">Maintenance</span><strong>—</strong><span className="stat-foot">coming in the next feature</span></div>
+          <Link href="/maintenance" className="stat stat-link"><span className="stat-label">Maintenance</span><strong>{activeMaintenanceCount ?? '—'}</strong><span className="stat-foot">active tasks · Open register</span></Link>
           <div className="stat"><span className="stat-label">Cash flow</span><strong>—</strong><span className="stat-foot">financial module planned</span></div>
         </section>
         {!configured && <div className="notice"><strong>Azure SQL setup required</strong><p>The interface is working, but the database is not connected. Set AZURE_SQL_SERVER and AZURE_SQL_DATABASE after provisioning Azure SQL, then run sql/001_init.sql.</p></div>}
