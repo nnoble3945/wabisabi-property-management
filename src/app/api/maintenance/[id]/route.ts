@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext, canWrite } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { updateMaintenanceTask } from '@/lib/maintenance';
@@ -9,7 +9,8 @@ export const runtime = 'nodejs';
 type Context = { params: Promise<{ id: string }> };
 
 export async function PATCH(request: Request, context: Context) {
-  if (!(await isAuthorized())) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
   const { id } = await context.params;
   if (!propertyIdSchema.safeParse(id).success) return NextResponse.json({ error:'Invalid task ID' }, { status:400 });
   if (!databaseConfigured()) return NextResponse.json({ error:'Database not configured' }, { status:503 });
@@ -19,7 +20,8 @@ export async function PATCH(request: Request, context: Context) {
   const parsed = maintenanceTaskInputSchema.safeParse(data);
   if (!parsed.success) return NextResponse.json({ error:'Invalid maintenance task', details:parsed.error.flatten() }, { status:400 });
   try {
-    const task = await updateMaintenanceTask(id, parsed.data);
+    if (!canWrite(auth)) return NextResponse.json({ error:'Forbidden' }, { status:403 });
+    const task = await updateMaintenanceTask(id, parsed.data,auth);
     if (!task) return NextResponse.json({ error:'Task or property not found' }, { status:404 });
     return NextResponse.json({ task });
   } catch (error) {
