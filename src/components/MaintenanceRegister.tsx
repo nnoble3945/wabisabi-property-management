@@ -132,9 +132,9 @@ function TaskEditor({
 }
 
 export default function MaintenanceRegister({
-  tasks, properties, today, initialPropertyId = '',
+  tasks, properties, today, initialPropertyId = '', canEdit = true,
 }: {
-  tasks:MaintenanceTaskRecord[]; properties:PropertyRecord[]; today:string; initialPropertyId?:string;
+  tasks:MaintenanceTaskRecord[]; properties:PropertyRecord[]; today:string; initialPropertyId?:string; canEdit?:boolean;
 }) {
   const router = useRouter();
   const [propertyId,setPropertyId] = useState(initialPropertyId);
@@ -184,7 +184,7 @@ export default function MaintenanceRegister({
       <section className="panel maintenance-panel">
         <div className="panel-heading">
           <div><h2>Maintenance register</h2></div>
-          {!adding && properties.length > 0 && (
+          {canEdit && !adding && properties.length > 0 && (
             <button className="primary-button" type="button" onClick={()=>{setEditingId(null);setAdding(true);}}>
               Add task
             </button>
@@ -240,11 +240,11 @@ export default function MaintenanceRegister({
                       <div><dt>Actual cost</dt><dd>{cost(task.ActualCost)}</dd></div>
                       {task.CompletedAt && <div><dt>Completed</dt><dd>{formatDate(task.CompletedAt.slice(0,10))}</dd></div>}
                     </dl>
-                    {editingId === task.TaskId
+                    {editingId === task.TaskId && canEdit
                       ? <TaskEditor key={task.TaskId} properties={properties} propertyId={task.PropertyId}
                           task={task} onCancel={()=>setEditingId(null)}
                           onSaved={()=>{setEditingId(null);router.refresh();}}/>
-                      : <div className="maintenance-task-actions">
+                      : canEdit && <div className="maintenance-task-actions">
                           <button className="text-button" type="button" disabled={busyId !== null || adding}
                             onClick={()=>setEditingId(task.TaskId)}>Edit</button>
                           {task.Status !== 'COMPLETED' && task.Status !== 'CANCELLED' && (
