@@ -73,7 +73,7 @@ export default function CreatePropertyForm({ property }: { property?: PropertyRe
 
   if (!expanded) {
     return <button className="primary-button" onClick={() => setExpanded(true)}>
-      {editing ? 'Edit property' : '+ Add property'}
+      {editing ? 'Edit property' : 'Add property'}
     </button>;
   }
 
