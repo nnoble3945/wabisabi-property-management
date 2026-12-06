@@ -40,9 +40,7 @@ export default async function MaintenancePage({
         <div className="topbar"><span>Wabi Sabi / Maintenance</span><span className="user-pill">PRIVATE ACCOUNT</span></div>
         <header className="page-heading">
           <div>
-            <div className="eyebrow">PROPERTY OPERATIONS</div>
             <h1>Maintenance</h1>
-            <p>Track repairs and upkeep for every property, from planned work to completion.</p>
           </div>
         </header>
         {!configured && <div className="notice" role="status">Azure SQL is not configured. Connect the database to manage maintenance tasks.</div>}
@@ -60,7 +58,7 @@ export default async function MaintenancePage({
           <MaintenanceRegister tasks={tasks} properties={properties}
             initialPropertyId={initialPropertyId} today={new Date().toISOString().slice(0,10)} />
         )}
-        <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
+
       </main>
     </div>
   );
