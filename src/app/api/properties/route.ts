@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isAuthorized } from '@/lib/auth';
+import { getWorkspaceContext, canWrite } from '@/lib/auth';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { databaseConfigured } from '@/lib/db';
 import { createProperty, listProperties } from '@/lib/properties';
@@ -8,10 +8,11 @@ import { createPropertySchema } from '@/lib/schemas';
 export const runtime = 'nodejs';
 
 export async function GET() {
-  if (!(await isAuthorized())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!databaseConfigured()) return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
   try {
-    return NextResponse.json({ properties: await listProperties() });
+    return NextResponse.json({ properties: await listProperties(auth) });
   } catch (error) {
     console.error('Property query failed', error);
     if (isTransientSqlError(error)) {
@@ -22,7 +23,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  if (!(await isAuthorized())) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   if (!databaseConfigured()) return NextResponse.json({ error: 'Database not configured' }, { status: 503 });
 
   let body: unknown;
@@ -33,7 +35,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid property data', details: parsed.error.flatten() }, { status: 400 });
   }
   try {
-    const property = await createProperty(parsed.data);
+    if (!canWrite(auth) || auth.accessMode !== 'ALL') return NextResponse.json({ error:'Forbidden' }, { status:403 });
+    const property = await createProperty(parsed.data,auth);
     return NextResponse.json({ property }, { status: 201 });
   } catch (error) {
     console.error('Property insert failed', error);
