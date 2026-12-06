@@ -11,10 +11,12 @@ BEGIN
     WorkspaceId UNIQUEIDENTIFIER NOT NULL CONSTRAINT PK_Workspace PRIMARY KEY DEFAULT NEWSEQUENTIALID(),
     [Name] NVARCHAR(120) NOT NULL,
     WorkspaceKey VARCHAR(30) NULL,
-    CreatedAt DATETIME2(3) NOT NULL CONSTRAINT DF_Workspace_Created DEFAULT SYSUTCDATETIME(),
-    CONSTRAINT UQ_Workspace_Key UNIQUE (WorkspaceKey)
+    CreatedAt DATETIME2(3) NOT NULL CONSTRAINT DF_Workspace_Created DEFAULT SYSUTCDATETIME()
   );
 END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name='UX_Workspace_Key' AND object_id=OBJECT_ID('dbo.Workspace'))
+  CREATE UNIQUE INDEX UX_Workspace_Key ON dbo.Workspace(WorkspaceKey) WHERE WorkspaceKey IS NOT NULL;
 
 IF OBJECT_ID('dbo.AppUser', 'U') IS NULL
 BEGIN
