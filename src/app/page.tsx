@@ -44,7 +44,7 @@ export default async function Dashboard() {
 
   return (
     <div className="app-shell">
-      <Sidebar />
+      <Sidebar canManage={auth.role === 'OWNER'} />
       <main id="main-content" className="content">
         <div className="topbar"><span>Wabi Sabi / Portfolio</span><span className="user-pill">PRIVATE ACCOUNT</span></div>
         <header className="page-heading"><div><h1>Portfolio</h1></div></header>
