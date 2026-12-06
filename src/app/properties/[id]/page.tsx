@@ -58,7 +58,6 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
         </div>
         <header className="page-heading">
           <div>
-            <div className="eyebrow">PROPERTY PROFILE</div>
             <h1>{property.Name}</h1>
             <p>{property.AddressLine1}, {property.City}, {property.State} {property.PostalCode}</p>
           </div>
@@ -79,13 +78,13 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
           </section>
           <section className="panel">
             <div className="profile-edit-heading">
-              <div><h2>Manage profile</h2><p>Keep this record current as your portfolio evolves.</p></div>
+              <div><h2>Manage profile</h2></div>
               <CreatePropertyForm key={property.PropertyId} property={property} />
             </div>
           </section>
           <section className="panel">
             <div className="profile-edit-heading">
-              <div><h2>Maintenance</h2><p>Review repairs, scheduled work and maintenance history for this property.</p></div>
+              <div><h2>Maintenance</h2></div>
               <Link className="primary-button maintenance-property-link" href={'/maintenance?propertyId=' + property.PropertyId}>
                 View maintenance tasks
               </Link>
@@ -103,7 +102,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
               <ValuationHistorySection propertyId={id} valuations={valuations} />
             </>
         }
-        <footer className="footer">Wabi Sabi Property Management · Secure personal portfolio workspace</footer>
+
       </main>
     </div>
   );
