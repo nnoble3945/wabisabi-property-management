@@ -111,8 +111,12 @@ export async function updateMaintenanceTask(taskId: string, data: MaintenanceTas
       INNER JOIN dbo.Property AS oldp ON oldp.PropertyId=t.PropertyId AND oldp.WorkspaceId=@WorkspaceId
       INNER JOIN dbo.Property AS p ON p.PropertyId = @PropertyId AND p.IsActive = 1
       WHERE t.TaskId = @TaskId AND ${propertyScopeSQL}
-        AND (@AccessMode='ALL' OR EXISTS (SELECT 1 FROM dbo.PropertyAccess AS prior
-          WHERE prior.UserId=@UserId AND prior.PropertyId=oldp.PropertyId))
+        AND EXISTS (SELECT 1 FROM dbo.WorkspaceMember AS oldMember
+          WHERE oldMember.UserId=@UserId AND oldMember.WorkspaceId=@WorkspaceId
+            AND oldMember.IsActive=1 AND
+            (oldMember.AccessMode='ALL' OR EXISTS (
+              SELECT 1 FROM dbo.PropertyAccess AS prior
+              WHERE prior.UserId=@UserId AND prior.PropertyId=oldp.PropertyId)))
         AND EXISTS (SELECT 1 FROM dbo.WorkspaceMember AS m WHERE m.UserId=@UserId AND m.WorkspaceId=@WorkspaceId AND m.IsActive=1 AND m.[Role] IN ('OWNER','EDITOR'));
 
       SELECT ${fields}
