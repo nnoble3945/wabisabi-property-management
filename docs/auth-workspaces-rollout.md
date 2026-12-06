@@ -71,6 +71,8 @@ Microsoft documents two relevant App Service behaviors:
 - To show a provider-choice page, App Service must allow unauthenticated
   requests while **the app explicitly guards every private page and API**.
   Authentication remains enabled. Test this in Dev before exposing the URL.
+  The server requires a consistent Base64 Easy Auth principal claims header as
+  a second check; only the trusted App Service edge can establish identity.
 
 Use the **actual App Service default domain** from Azure Portal, not a guessed
 URL. In Google Cloud Console, create an OAuth web client:
