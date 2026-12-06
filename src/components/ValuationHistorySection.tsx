@@ -18,7 +18,7 @@ function displayChange(change: { amount: number; percent: number } | null) {
   return prefix + money(change.amount) + ' (' + (change.percent > 0 ? '+' : '') + change.percent.toFixed(2) + '%)';
 }
 
-export default function ValuationHistorySection({ propertyId, valuations }: { propertyId: string; valuations: ValuationRecord[] }) {
+export default function ValuationHistorySection({ propertyId, valuations, canEdit = true }: { propertyId: string; valuations: ValuationRecord[]; canEdit?:boolean }) {
   const router = useRouter();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -114,7 +114,7 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
                       <td className="valuation-amount">{money(row.EstimatedValue)}</td>
                       <td>{row.SourceName}</td>
                       <td className="valuation-amount">{displayChange(row.change)}</td>
-                      <td className="valuation-actions">
+                      <td className="valuation-actions">{canEdit && (
                         <button type="button" className="valuation-edit-button"
                           disabled={deletingId !== null || editingId !== null}
                           onClick={() => setEditingId(row.ValuationId)}
@@ -127,7 +127,7 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
                           aria-label={'Delete valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
                           {deletingId === row.ValuationId ? 'Deleting…' : 'Delete'}
                         </button>
-                      </td>
+                      )}</td>
                     </tr>
                     {editingId === row.ValuationId && (
                       <ValuationEditRow
@@ -153,7 +153,7 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
                     <div><dt>Source</dt><dd>{row.SourceName}</dd></div>
                     <div><dt>Change from previous</dt><dd>{displayChange(row.change)}</dd></div>
                   </dl>
-                  <div className="valuation-mobile-actions">
+                  {canEdit && <div className="valuation-mobile-actions">
                     <button type="button" className="valuation-edit-button"
                       disabled={deletingId !== null || editingId !== null}
                       onClick={() => setEditingId(row.ValuationId)}
@@ -166,8 +166,8 @@ export default function ValuationHistorySection({ propertyId, valuations }: { pr
                       aria-label={'Delete valuation of ' + money(row.EstimatedValue) + ' dated ' + displayDate(row.AsOfDate)}>
                       {deletingId === row.ValuationId ? 'Deleting…' : 'Delete'}
                     </button>
-                  </div>
-                  {editingId === row.ValuationId && (
+                  </div>}
+                  {canEdit && editingId === row.ValuationId && (
                     <ValuationEditForm
                       propertyId={propertyId}
                       valuation={row}
