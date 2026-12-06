@@ -80,7 +80,7 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
           <section className="panel">
             <div className="profile-edit-heading">
               <div><h2>Manage profile</h2></div>
-              <CreatePropertyForm key={property.PropertyId} property={property} />
+              {auth.role !== 'VIEWER' && <CreatePropertyForm key={property.PropertyId} property={property} />}
             </div>
           </section>
           <section className="panel">
@@ -99,8 +99,8 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
               <RetryDatabaseButton />
             </div>
           : <>
-              <MortgageEquitySection propertyId={id} mortgages={mortgages} valuation={valuations[0] ?? null} />
-              <ValuationHistorySection propertyId={id} valuations={valuations} />
+              <MortgageEquitySection canEdit={auth.role !== 'VIEWER'} propertyId={id} mortgages={mortgages} valuation={valuations[0] ?? null} />
+              <ValuationHistorySection canEdit={auth.role !== 'VIEWER'} propertyId={id} valuations={valuations} />
             </>
         }
 
