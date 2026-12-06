@@ -130,7 +130,7 @@ export default function PortfolioFinancialOverview({
       <div className="panel-heading">
         <div>
           <h2>Portfolio financial overview</h2>
-          <p>Recorded principal, market-value estimates and equity across tracked properties.</p>
+          <p>Values and loan balances are manually recorded; equity is estimated.</p>
         </div>
       </div>
 
