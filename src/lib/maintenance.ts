@@ -92,15 +92,15 @@ export async function updateMaintenanceTask(taskId: string, data: MaintenanceTas
     .query<MaintenanceTaskRecord>(`
       DECLARE @Updated TABLE (TaskId uniqueidentifier);
       UPDATE t SET
-        t.PropertyId = @PropertyId,
-        t.Title = @Title, t.[Description] = @Description,
-        t.[Priority] = @Priority, t.[Status] = @Status,
-        t.DueDate = @DueDate, t.EstimatedCost = @EstimatedCost,
-        t.ActualCost = @ActualCost,
-        t.CompletedAt = CASE
+        PropertyId = @PropertyId,
+        Title = @Title, [Description] = @Description,
+        [Priority] = @Priority, [Status] = @Status,
+        DueDate = @DueDate, EstimatedCost = @EstimatedCost,
+        ActualCost = @ActualCost,
+        CompletedAt = CASE
           WHEN @Status = 'COMPLETED' THEN COALESCE(t.CompletedAt, SYSUTCDATETIME())
           ELSE NULL END,
-        t.UpdatedAt = SYSUTCDATETIME()
+        UpdatedAt = SYSUTCDATETIME()
       OUTPUT INSERTED.TaskId INTO @Updated
       FROM dbo.MaintenanceTask AS t
       INNER JOIN dbo.Property AS p ON p.PropertyId = @PropertyId AND p.IsActive = 1
