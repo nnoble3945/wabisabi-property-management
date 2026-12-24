@@ -168,3 +168,15 @@ test('deleting one task preserves its follow-up and the recurrence generation re
   assert.match(ui, /window\.confirm\([\s\S]*method:'DELETE'/);
   assert.match(ui, /<option value="CANCELLED">Cancelled<\/option>/);
 });
+
+test('priority filters combine with property and status and preserve display order', () => {
+  const low = task('low', { Priority:'LOW', DueDate:'2026-12-02' });
+  const high = task('high', { Priority:'HIGH', DueDate:'2026-12-04' });
+  const olderHigh = task('olderHigh', { Priority:'HIGH', DueDate:'2026-12-01' });
+  const other = task('other', { PropertyId:'rental', Priority:'HIGH', DueDate:'2026-12-03' });
+  const cancelled = task('cancelledHigh', { Priority:'HIGH', Status:'CANCELLED', DueDate:'2026-12-01' });
+  const tasks = [low,high,olderHigh,other,cancelled];
+  assert.deepEqual(filterMaintenance(tasks, { propertyId:'home', status:'OVERDUE', priority:'HIGH', today }), [high,olderHigh]);
+  assert.deepEqual(filterMaintenance(tasks, { priority:'HIGH', status:'CANCELLED', today }), [cancelled]);
+  assert.deepEqual(filterMaintenance(tasks, { priority:'', status:'ALL', today }), tasks);
+});

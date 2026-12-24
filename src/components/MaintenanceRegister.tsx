@@ -184,13 +184,14 @@ export default function MaintenanceRegister({
   const router = useRouter();
   const [propertyId,setPropertyId] = useState(initialPropertyId);
   const [status,setStatus] = useState('ACTIVE');
-  const [view,setView] = useState<'detailed' | 'compact'>('detailed');
+  const [priority,setPriority] = useState('');
+  const [view,setView] = useState<'detailed' | 'compact'>('compact');
   const [adding,setAdding] = useState(false);
   const [editingId,setEditingId] = useState<string|null>(null);
   const [busyId,setBusyId] = useState<string|null>(null);
   const [actionError,setActionError] = useState<string|null>(null);
   const summary = summarizeMaintenance(tasks,today);
-  const visible = filterMaintenance(tasks,{propertyId,status,today});
+  const visible = filterMaintenance(tasks,{propertyId,status,priority,today});
   const defaultProperty = propertyId || properties[0]?.PropertyId || '';
 
   async function changeStatus(task:MaintenanceTaskRecord,next:MaintenanceStatus) {
@@ -271,10 +272,18 @@ export default function MaintenanceRegister({
               <option value="ALL">All tasks</option>
             </select>
           </label>
+          <label>Priority
+            <select value={priority} onChange={e=>setPriority(e.target.value)}>
+              <option value="">All priorities</option>
+              {priorityOptions.map(option=><option key={option} value={option}>
+                {option.charAt(0) + option.slice(1).toLowerCase()}
+              </option>)}
+            </select>
+          </label>
           <label>View
             <select value={view} onChange={e=>setView(e.target.value as typeof view)}>
-              <option value="detailed">Detailed</option>
               <option value="compact">Compact</option>
+              <option value="detailed">Detailed</option>
             </select>
           </label>
         </div>
@@ -293,6 +302,9 @@ export default function MaintenanceRegister({
                   else if (task.RepeatUnit && isActiveTask(task))
                     dueStatus = task.DueDate === today ? ' · Due today' : ' · Upcoming';
 
+                  const propertyUrl = '/properties/' + task.PropertyId;
+                  const dueValue = task.DueDate ? formatDate(task.DueDate) + dueStatus : 'No due date';
+
                   return (
                     <article key={task.TaskId} className={'maintenance-task-card maintenance-task-card--' + view}
                       aria-busy={busyId === task.TaskId}>
@@ -308,12 +320,14 @@ export default function MaintenanceRegister({
                           {view === 'compact' && task.RepeatUnit && <span className="maintenance-status">Recurring</span>}
                         </div>
                       </div>
-                      <Link className="maintenance-task-property" href={'/properties/' + task.PropertyId}>{task.PropertyName}</Link>
                       {task.Description && <p className="maintenance-task-description"
                         title={view === 'compact' ? task.Description : undefined}>{task.Description}</p>}
-                      <div className={'maintenance-task-due' + (overdue ? ' maintenance-due-overdue' : '')}>
-                        {task.DueDate ? <>Due {formatDate(task.DueDate)}{dueStatus}</> : 'No due date'}
-                      </div>
+                      {view === 'compact' && <>
+                        <Link className="maintenance-task-property" href={propertyUrl}>{task.PropertyName}</Link>
+                        <div className={'maintenance-task-due' + (overdue ? ' maintenance-due-overdue' : '')}>
+                          {task.DueDate ? 'Due ' + dueValue : dueValue}
+                        </div>
+                      </>}
                       {canEdit && !editing && <div className="maintenance-task-actions">
                         <button className="text-button" type="button" disabled={busyId !== null || adding}
                           onClick={()=>setEditingId(task.TaskId)}>Edit</button>
@@ -340,7 +354,12 @@ export default function MaintenanceRegister({
                         </button>
                       </div>}
                       {view === 'detailed' && <>
+                        {task.CompletionNotes && <p className="maintenance-description">
+                          <strong>Completion notes</strong> {task.CompletionNotes}
+                        </p>}
                         <dl className="maintenance-detail-grid">
+                          <div><dt>Property</dt><dd><Link href={propertyUrl}>{task.PropertyName}</Link></dd></div>
+                          <div><dt>Due</dt><dd className={overdue ? 'maintenance-due-overdue' : undefined}>{dueValue}</dd></div>
                           {task.RepeatUnit && <div><dt>Repeats</dt><dd>
                             Every {task.RepeatEvery} {task.RepeatUnit === 'WEEKS'
                               ? task.RepeatEvery === 1 ? 'week' : 'weeks'
@@ -350,9 +369,6 @@ export default function MaintenanceRegister({
                           <div><dt>Actual cost</dt><dd>{cost(task.ActualCost)}</dd></div>
                           {task.CompletedAt && <div><dt>Completed</dt><dd>{formatDate(task.CompletedAt.slice(0,10))}</dd></div>}
                         </dl>
-                        {task.CompletionNotes && <p className="maintenance-description">
-                          <strong>Completion notes</strong> {task.CompletionNotes}
-                        </p>}
                       </>}
                       {editing && <TaskEditor key={task.TaskId} properties={properties} propertyId={task.PropertyId}
                         task={task} onCancel={()=>setEditingId(null)}

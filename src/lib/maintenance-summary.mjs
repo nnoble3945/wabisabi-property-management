@@ -2,7 +2,7 @@
  * Maintenance summary and filters use date-only ISO strings so comparison does
  * not shift due dates across browser time zones.
  *
- * @typedef {{ PropertyId: string, Status: string, DueDate: string | null }} MaintenanceTaskLike
+ * @typedef {{ PropertyId: string, Priority?: string, Status: string, DueDate: string | null }} MaintenanceTaskLike
  */
 
 const activeStatuses = new Set(['OPEN', 'IN_PROGRESS', 'BLOCKED']);
@@ -32,12 +32,13 @@ export function summarizeMaintenance(tasks, today) {
  *
  * @template {MaintenanceTaskLike} T
  * @param {T[]} tasks
- * @param {{ propertyId?: string, status?: string, today: string }} filters
+ * @param {{ propertyId?: string, status?: string, priority?: string, today: string }} filters
  * @returns {T[]}
  */
-export function filterMaintenance(tasks, { propertyId = '', status = 'ACTIVE', today }) {
+export function filterMaintenance(tasks, { propertyId = '', status = 'ACTIVE', priority = '', today }) {
   return tasks.filter(task => {
     if (propertyId && task.PropertyId !== propertyId) return false;
+    if (priority && task.Priority !== priority) return false;
     if (status === 'ACTIVE') return isActiveTask(task);
     if (status === 'OVERDUE') return isOverdueTask(task, today);
     if (status === 'COMPLETED' || status === 'CANCELLED') return task.Status === status;
