@@ -104,16 +104,22 @@ function saveTaskBatch(write: string) {
   `;
 }
 
-export async function listMaintenanceTasks(ctx:WorkspaceContext,propertyId?: string): Promise<MaintenanceTaskRecord[]> {
+export async function listMaintenanceTasks(
+  ctx: WorkspaceContext,
+  propertyId?: string,
+  { equipmentOnly = false }: { equipmentOnly?: boolean } = {},
+): Promise<MaintenanceTaskRecord[]> {
   const pool = await getPool();
   const result = await scopeRequest(pool.request(),ctx)
     .input('PropertyId', sql.UniqueIdentifier, propertyId ?? null)
+    .input('EquipmentOnly', sql.Bit, equipmentOnly)
     .query<MaintenanceTaskRecord>(`
       SELECT ${fields}
       FROM dbo.MaintenanceTask AS t
       INNER JOIN dbo.Property AS p ON p.PropertyId = t.PropertyId
       WHERE p.IsActive = 1 AND ${propertyScopeSQL}
         AND (@PropertyId IS NULL OR t.PropertyId = @PropertyId)
+        AND (@EquipmentOnly = 0 OR t.AssetId IS NOT NULL)
       ORDER BY
         CASE WHEN t.[Status] IN ('COMPLETED','CANCELLED') THEN 1 ELSE 0 END,
         CASE WHEN t.DueDate IS NULL THEN 1 ELSE 0 END,

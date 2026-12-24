@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { PropertyRecord } from '@/lib/properties';
 import type { PropertyAssetRecord } from '@/lib/property-assets';
 import type { MaintenanceTaskRecord, MaintenanceStatus } from '@/lib/maintenance';
 
@@ -17,10 +19,14 @@ function formatDate(date: string) {
   return new Date(date.slice(0, 10) + 'T00:00:00Z').toLocaleDateString('en-US', { timeZone:'UTC' });
 }
 
-function EquipmentEditor({ propertyId, asset, onClose }: {
+type EquipmentProperty = Pick<PropertyRecord, 'PropertyId' | 'Name'>;
+
+function EquipmentEditor({ propertyId, properties, asset, onClose, onSaved }: {
   propertyId: string;
+  properties: EquipmentProperty[];
   asset?: PropertyAssetRecord;
   onClose: () => void;
+  onSaved: (propertyId: string) => void;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -30,6 +36,7 @@ function EquipmentEditor({ propertyId, asset, onClose }: {
     event.preventDefault();
     if (busy) return;
     const fields = new FormData(event.currentTarget);
+    const selectedPropertyId = asset?.PropertyId ?? String(fields.get('propertyId') ?? '');
     const installedOn = String(fields.get('installedOn') || '') || null;
     const warrantyExpiresOn = String(fields.get('warrantyExpiresOn') || '') || null;
     const life = fields.get('usefulLifeYears');
@@ -49,7 +56,7 @@ function EquipmentEditor({ propertyId, asset, onClose }: {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/properties/' + encodeURIComponent(propertyId) + '/assets', {
+      const response = await fetch('/api/properties/' + encodeURIComponent(selectedPropertyId) + '/assets', {
         method: asset ? 'PATCH' : 'POST',
         headers: { 'Content-Type':'application/json' },
         body: JSON.stringify(body),
@@ -59,7 +66,7 @@ function EquipmentEditor({ propertyId, asset, onClose }: {
         throw new Error(failure.error ?? 'Unable to save equipment.');
       }
       router.refresh();
-      onClose();
+      onSaved(selectedPropertyId);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to save equipment.');
     } finally {
@@ -71,6 +78,11 @@ function EquipmentEditor({ propertyId, asset, onClose }: {
     <form className="maintenance-editor" onSubmit={save}>
       <div className="maintenance-editor-heading"><h3>{asset ? 'Edit equipment' : 'Add equipment'}</h3></div>
       <div className="maintenance-form-grid">
+        {!asset && <label>Property
+          <select name="propertyId" defaultValue={propertyId} required>
+            {properties.map(property => <option key={property.PropertyId} value={property.PropertyId}>{property.Name}</option>)}
+          </select>
+        </label>}
         <label>Name
           <input name="name" required maxLength={120} defaultValue={asset?.Name} placeholder="e.g. Main water heater" />
         </label>
@@ -102,14 +114,19 @@ function EquipmentEditor({ propertyId, asset, onClose }: {
   );
 }
 
-export default function PropertyEquipment({ propertyId, assets, tasks, canEdit }: {
-  propertyId: string;
+export default function PropertyEquipment({ initialPropertyId, properties, assets, tasks, canEdit }: {
+  initialPropertyId: string;
+  properties: EquipmentProperty[];
   assets: PropertyAssetRecord[];
   tasks: MaintenanceTaskRecord[];
   canEdit: boolean;
 }) {
+  const [propertyId, setPropertyId] = useState(initialPropertyId);
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const defaultPropertyId = propertyId || properties[0]?.PropertyId;
+  const propertyNames = new Map(properties.map(property => [property.PropertyId, property.Name]));
+  const visibleAssets = propertyId ? assets.filter(asset => asset.PropertyId === propertyId) : assets;
   const historyByAsset = new Map<string, MaintenanceTaskRecord[]>();
   for (const task of tasks) {
     if (!task.AssetId) continue;
@@ -119,16 +136,34 @@ export default function PropertyEquipment({ propertyId, assets, tasks, canEdit }
   }
 
   return (
-    <section className="panel property-equipment">
-      <div className="profile-edit-heading">
-        <h2>Equipment &amp; warranties</h2>
-        {canEdit && !adding && <button type="button" className="primary-button"
+    <section className="panel maintenance-panel">
+      <div className="panel-heading">
+        <h2>Equipment register</h2>
+        {canEdit && defaultPropertyId && !adding && <button type="button" className="primary-button"
           onClick={() => { setEditingId(null); setAdding(true); }}>Add equipment</button>}
       </div>
-      {adding && <EquipmentEditor propertyId={propertyId} onClose={() => setAdding(false)} />}
-      {!adding && assets.length === 0 && <p>No equipment recorded.</p>}
-      {assets.length > 0 && <div className="maintenance-task-list">
-        {assets.map(asset => {
+      {canEdit && adding && defaultPropertyId && <EquipmentEditor propertyId={defaultPropertyId}
+        properties={properties} onClose={() => setAdding(false)}
+        onSaved={selectedPropertyId => {
+          if (propertyId) setPropertyId(selectedPropertyId);
+          setAdding(false);
+        }} />}
+      {properties.length > 0 && <div className="maintenance-filters">
+        <label>Property
+          <select value={propertyId} onChange={event => {
+            setPropertyId(event.target.value);
+            setEditingId(null);
+          }}>
+            <option value="">All properties</option>
+            {properties.map(property => <option key={property.PropertyId} value={property.PropertyId}>{property.Name}</option>)}
+          </select>
+        </label>
+      </div>}
+      {!adding && visibleAssets.length === 0 && <p className="maintenance-empty">
+        {properties.length === 0 ? 'No properties available.' : 'No equipment recorded for this selection.'}
+      </p>}
+      {visibleAssets.length > 0 && <div className="maintenance-task-list">
+        {visibleAssets.map(asset => {
           const history = historyByAsset.get(asset.AssetId) ?? [];
           return (
             <article className="property-equipment-card" key={asset.AssetId}>
@@ -136,6 +171,9 @@ export default function PropertyEquipment({ propertyId, assets, tasks, canEdit }
                 <div>
                   <h3>{asset.Name}</h3>
                   <p>{asset.AssetType}{asset.IsArchived ? ' · Archived' : ''}</p>
+                  <Link className="maintenance-task-property" href={'/properties/' + asset.PropertyId}>
+                    {propertyNames.get(asset.PropertyId)}
+                  </Link>
                 </div>
                 {canEdit && editingId !== asset.AssetId && <button type="button" className="text-button"
                   aria-label={'Edit ' + asset.Name}
@@ -156,8 +194,9 @@ export default function PropertyEquipment({ propertyId, assets, tasks, canEdit }
                   </li>)}
                 </ul>}
               </details>
-              {editingId === asset.AssetId && <EquipmentEditor key={asset.AssetId}
-                propertyId={propertyId} asset={asset} onClose={() => setEditingId(null)} />}
+              {canEdit && editingId === asset.AssetId && <EquipmentEditor key={asset.AssetId}
+                propertyId={asset.PropertyId} properties={properties} asset={asset}
+                onClose={() => setEditingId(null)} onSaved={() => setEditingId(null)} />}
             </article>
           );
         })}
