@@ -184,12 +184,14 @@ export default function MaintenanceRegister({
   const router = useRouter();
   const [propertyId,setPropertyId] = useState(initialPropertyId);
   const [status,setStatus] = useState('ACTIVE');
+  const [priority,setPriority] = useState('');
+  const [view,setView] = useState<'detailed' | 'compact'>('compact');
   const [adding,setAdding] = useState(false);
   const [editingId,setEditingId] = useState<string|null>(null);
   const [busyId,setBusyId] = useState<string|null>(null);
   const [actionError,setActionError] = useState<string|null>(null);
   const summary = summarizeMaintenance(tasks,today);
-  const visible = filterMaintenance(tasks,{propertyId,status,today});
+  const visible = filterMaintenance(tasks,{propertyId,status,priority,today});
   const defaultProperty = propertyId || properties[0]?.PropertyId || '';
 
   async function changeStatus(task:MaintenanceTaskRecord,next:MaintenanceStatus) {
@@ -209,6 +211,24 @@ export default function MaintenanceRegister({
       router.refresh();
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Unable to update task');
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function deleteTask(task:MaintenanceTaskRecord) {
+    if (busyId || !window.confirm('Permanently delete “' + task.Title + '”?')) return;
+    setBusyId(task.TaskId);
+    setActionError(null);
+    try {
+      const response = await fetch('/api/maintenance/' + encodeURIComponent(task.TaskId), { method:'DELETE' });
+      if (!response.ok && response.status !== 404) {
+        const body = await response.json().catch(() => ({}));
+        throw new Error(body.error ?? 'Unable to delete task');
+      }
+      router.refresh();
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Unable to delete task');
     } finally {
       setBusyId(null);
     }
@@ -248,7 +268,22 @@ export default function MaintenanceRegister({
               <option value="ACTIVE">Active</option>
               <option value="OVERDUE">Overdue</option>
               <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
               <option value="ALL">All tasks</option>
+            </select>
+          </label>
+          <label>Priority
+            <select value={priority} onChange={e=>setPriority(e.target.value)}>
+              <option value="">All priorities</option>
+              {priorityOptions.map(option=><option key={option} value={option}>
+                {option.charAt(0) + option.slice(1).toLowerCase()}
+              </option>)}
+            </select>
+          </label>
+          <label>View
+            <select value={view} onChange={e=>setView(e.target.value as typeof view)}>
+              <option value="compact">Compact</option>
+              <option value="detailed">Detailed</option>
             </select>
           </label>
         </div>
@@ -259,57 +294,88 @@ export default function MaintenanceRegister({
           : visible.length === 0
             ? <p className="maintenance-empty">No maintenance tasks match these filters.</p>
             : <div className="maintenance-task-list">
-                {visible.map(task=>(
-                  <article key={task.TaskId} className="maintenance-task-card">
-                    <div className="maintenance-task-heading">
+                {visible.map(task=>{
+                  const editing = editingId === task.TaskId && canEdit;
+                  const overdue = isOverdueTask(task,today);
+                  let dueStatus = '';
+                  if (overdue) dueStatus = ' · Overdue';
+                  else if (task.RepeatUnit && isActiveTask(task))
+                    dueStatus = task.DueDate === today ? ' · Due today' : ' · Upcoming';
+
+                  const propertyUrl = '/properties/' + task.PropertyId;
+                  const dueValue = task.DueDate ? formatDate(task.DueDate) + dueStatus : 'No due date';
+
+                  return (
+                    <article key={task.TaskId} className={'maintenance-task-card maintenance-task-card--' + view}
+                      aria-busy={busyId === task.TaskId}>
                       <div className="maintenance-task-title">
                         <h3>{task.Title}</h3>
-                        <Link href={'/properties/' + task.PropertyId}>{task.PropertyName}</Link>
+                        <div className="maintenance-badges">
+                          <span className={'maintenance-priority priority-' + task.Priority.toLowerCase()}>
+                            {task.Priority.toLowerCase()}
+                          </span>
+                          <span className={'maintenance-status status-' + task.Status.toLowerCase()}>
+                            {statusLabels[task.Status]}
+                          </span>
+                          {view === 'compact' && task.RepeatUnit && <span className="maintenance-status">Recurring</span>}
+                        </div>
                       </div>
-                      <div className="maintenance-badges">
-                        <span className={'maintenance-priority priority-' + task.Priority.toLowerCase()}>{task.Priority.toLowerCase()}</span>
-                        <span className={'maintenance-status status-' + task.Status.toLowerCase()}>{statusLabels[task.Status]}</span>
-                      </div>
-                    </div>
-                    {task.Description && <p className="maintenance-description">{task.Description}</p>}
-                    <dl className="maintenance-detail-grid">
-                      <div><dt>Due</dt><dd className={isOverdueTask(task,today)?'maintenance-due-overdue':undefined}>
-                        {task.DueDate ? formatDate(task.DueDate) : 'No due date'}
-                        {isOverdueTask(task,today) ? ' · Overdue'
-                          : task.RepeatUnit && isActiveTask(task) ? task.DueDate === today ? ' · Due today' : ' · Upcoming' : ''}
-                      </dd></div>
-                      {task.RepeatUnit && <div><dt>Repeats</dt><dd>
-                        Every {task.RepeatEvery} {task.RepeatUnit === 'WEEKS'
-                          ? task.RepeatEvery === 1 ? 'week' : 'weeks'
-                          : task.RepeatEvery === 1 ? 'month' : 'months'}
-                      </dd></div>}
-                      <div><dt>Estimated cost</dt><dd>{cost(task.EstimatedCost)}</dd></div>
-                      <div><dt>Actual cost</dt><dd>{cost(task.ActualCost)}</dd></div>
-                      {task.CompletedAt && <div><dt>Completed</dt><dd>{formatDate(task.CompletedAt.slice(0,10))}</dd></div>}
-                    </dl>
-                    {task.CompletionNotes && <p className="maintenance-description">
-                      <strong>Completion notes</strong> {task.CompletionNotes}
-                    </p>}
-                    {editingId === task.TaskId && canEdit
-                      ? <TaskEditor key={task.TaskId} properties={properties} propertyId={task.PropertyId}
-                          task={task} onCancel={()=>setEditingId(null)}
-                          onSaved={()=>{setEditingId(null);router.refresh();}}/>
-                      : canEdit && <div className="maintenance-task-actions">
-                          <button className="text-button" type="button" disabled={busyId !== null || adding}
-                            onClick={()=>setEditingId(task.TaskId)}>Edit</button>
-                          {task.Status !== 'COMPLETED' && task.Status !== 'CANCELLED' && (
-                            <button className="primary-button" type="button" disabled={busyId !== null || adding}
-                              onClick={()=>void changeStatus(task,'COMPLETED')}>
-                              {busyId === task.TaskId ? 'Saving…' : 'Mark complete'}
-                            </button>
-                          )}
-                          {task.Status === 'COMPLETED' && (
-                            <button className="text-button" type="button" disabled={busyId !== null || adding}
-                              onClick={()=>void changeStatus(task,'OPEN')}>Reopen</button>
-                          )}
-                        </div>}
-                  </article>
-                ))}
+                      {task.Description && <p className="maintenance-task-description"
+                        title={view === 'compact' ? task.Description : undefined}>{task.Description}</p>}
+                      {view === 'compact' && <>
+                        <Link className="maintenance-task-property" href={propertyUrl}>{task.PropertyName}</Link>
+                        <div className={'maintenance-task-due' + (overdue ? ' maintenance-due-overdue' : '')}>
+                          {task.DueDate ? 'Due ' + dueValue : dueValue}
+                        </div>
+                      </>}
+                      {canEdit && !editing && <div className="maintenance-task-actions">
+                        <button className="text-button" type="button" disabled={busyId !== null || adding}
+                          onClick={()=>setEditingId(task.TaskId)}>Edit</button>
+                        <select aria-label={'Change status for ' + task.Title} value="" disabled={busyId !== null || adding}
+                          onChange={e=>{
+                            if (e.target.value) void changeStatus(task,e.target.value as MaintenanceStatus);
+                          }}>
+                          <option value="">Change status</option>
+                          {statusOptions.filter(option=>option.value !== task.Status).map(option=>{
+                            let label = option.label;
+                            if (option.value === 'COMPLETED') label = 'Mark complete';
+                            if (option.value === 'CANCELLED') label = 'Cancel task';
+                            if (option.value === 'OPEN' && !isActiveTask(task)) label = 'Reopen';
+                            return <option key={option.value} value={option.value}>{label}</option>;
+                          })}
+                        </select>
+                        <button className="maintenance-delete-button" type="button"
+                          aria-label={'Delete ' + task.Title} title="Delete task" disabled={busyId !== null || adding}
+                          onClick={()=>void deleteTask(task)}>
+                          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/>
+                          </svg>
+                        </button>
+                      </div>}
+                      {view === 'detailed' && <>
+                        {task.CompletionNotes && <p className="maintenance-description">
+                          <strong>Completion notes</strong> {task.CompletionNotes}
+                        </p>}
+                        <dl className="maintenance-detail-grid">
+                          <div><dt>Property</dt><dd><Link href={propertyUrl}>{task.PropertyName}</Link></dd></div>
+                          <div><dt>Due</dt><dd className={overdue ? 'maintenance-due-overdue' : undefined}>{dueValue}</dd></div>
+                          {task.RepeatUnit && <div><dt>Repeats</dt><dd>
+                            Every {task.RepeatEvery} {task.RepeatUnit === 'WEEKS'
+                              ? task.RepeatEvery === 1 ? 'week' : 'weeks'
+                              : task.RepeatEvery === 1 ? 'month' : 'months'}
+                          </dd></div>}
+                          <div><dt>Estimated cost</dt><dd>{cost(task.EstimatedCost)}</dd></div>
+                          <div><dt>Actual cost</dt><dd>{cost(task.ActualCost)}</dd></div>
+                          {task.CompletedAt && <div><dt>Completed</dt><dd>{formatDate(task.CompletedAt.slice(0,10))}</dd></div>}
+                        </dl>
+                      </>}
+                      {editing && <TaskEditor key={task.TaskId} properties={properties} propertyId={task.PropertyId}
+                        task={task} onCancel={()=>setEditingId(null)}
+                        onSaved={()=>{setEditingId(null);router.refresh();}}/>}
+                    </article>
+                  );
+                })}
               </div>
         }
       </section>
