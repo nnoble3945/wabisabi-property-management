@@ -11,6 +11,7 @@ export type MaintenanceTaskRecord = {
   TaskId: string;
   PropertyId: string;
   PropertyName: string;
+  AssetId: string | null;
   Title: string;
   Description: string | null;
   Priority: MaintenancePriority;
@@ -26,7 +27,7 @@ export type MaintenanceTaskRecord = {
 };
 
 const fields = `
-  t.TaskId, t.PropertyId, p.Name AS PropertyName, t.Title, t.[Description],
+  t.TaskId, t.PropertyId, t.AssetId, p.Name AS PropertyName, t.Title, t.[Description],
   t.[Priority], t.[Status],
   CONVERT(varchar(10), t.DueDate, 23) AS DueDate,
   CONVERT(varchar(19), t.CompletedAt, 126) AS CompletedAt,
@@ -39,6 +40,8 @@ function withInputs(request: Request, data: MaintenanceTaskInput | MaintenanceSt
     .input('PropertyId', sql.UniqueIdentifier, 'propertyId' in data ? data.propertyId : null);
   if (!('propertyId' in data)) return request;
   return request
+    .input('AssetId', sql.UniqueIdentifier, data.assetId ?? null)
+    .input('AssetSpecified', sql.Bit, data.assetId !== undefined)
     .input('Title', sql.NVarChar(200), data.title)
     .input('Description', sql.NVarChar(sql.MAX), data.description)
     .input('Priority', sql.VarChar(10), data.priority)
@@ -56,10 +59,10 @@ function withInputs(request: Request, data: MaintenanceTaskInput | MaintenanceSt
 const insertNextOccurrence = `
   DECLARE @Generated TABLE (PreviousTaskId uniqueidentifier);
   INSERT INTO dbo.MaintenanceTask
-    (PropertyId, Title, [Description], [Priority], [Status], DueDate, EstimatedCost,
+    (PropertyId, AssetId, Title, [Description], [Priority], [Status], DueDate, EstimatedCost,
      RepeatUnit, RepeatEvery, RepeatDay, PreviousTaskId)
   OUTPUT INSERTED.PreviousTaskId INTO @Generated
-  SELECT t.PropertyId, t.Title, t.[Description], t.[Priority], 'OPEN',
+  SELECT t.PropertyId, t.AssetId, t.Title, t.[Description], t.[Priority], 'OPEN',
     CASE WHEN t.RepeatUnit = 'WEEKS' THEN DATEADD(week, t.RepeatEvery, t.DueDate)
       ELSE DATEADD(day, LEAST(t.RepeatDay, DAY(EOMONTH(nextMonth.StartDate))) - 1, nextMonth.StartDate)
     END,
@@ -127,15 +130,19 @@ export async function createMaintenanceTask(data: MaintenanceTaskInput,ctx:Works
   const result = await withInputs(scopeRequest(pool.request(),ctx), data)
     .query<MaintenanceTaskRecord>(saveTaskBatch(`
       INSERT INTO dbo.MaintenanceTask
-        (PropertyId, Title, [Description], [Priority], [Status], DueDate,
+        (PropertyId, AssetId, Title, [Description], [Priority], [Status], DueDate,
          CompletedAt, EstimatedCost, ActualCost, CompletionNotes, RepeatUnit, RepeatEvery, RepeatDay)
       OUTPUT INSERTED.TaskId, 0 INTO @Changed
-      SELECT p.PropertyId, @Title, @Description, @Priority, @Status, @DueDate,
+      SELECT p.PropertyId, @AssetId, @Title, @Description, @Priority, @Status, @DueDate,
         CASE WHEN @Status = 'COMPLETED' THEN SYSUTCDATETIME() ELSE NULL END,
         @EstimatedCost, @ActualCost, @CompletionNotes, @RepeatUnit, @RepeatEvery,
         CASE WHEN @RepeatUnit = 'MONTH' THEN DAY(@DueDate) END
       FROM dbo.Property AS p
       WHERE p.PropertyId = @PropertyId AND p.IsActive = 1 AND ${propertyScopeSQL}
+        AND (@AssetId IS NULL OR EXISTS (
+          SELECT 1 FROM dbo.PropertyAsset AS a WITH (UPDLOCK, HOLDLOCK)
+          WHERE a.PropertyId = p.PropertyId AND a.AssetId = @AssetId AND a.IsArchived = 0
+        ))
         AND EXISTS(SELECT 1 FROM dbo.WorkspaceMember AS m WHERE m.UserId=@UserId AND m.WorkspaceId=@WorkspaceId AND m.IsActive=1 AND m.[Role] IN ('OWNER','EDITOR'));
     `));
   return result.recordset[0] ?? null;
@@ -148,6 +155,8 @@ export async function updateMaintenanceTask(taskId: string, data: MaintenanceTas
   // Quick actions only change status, so they use the due date currently saved in SQL.
   const edits = fullEdit ? `
         PropertyId = @PropertyId,
+        AssetId = CASE WHEN @AssetSpecified = 1 THEN @AssetId
+          WHEN t.PropertyId = @PropertyId THEN t.AssetId END,
         Title = @Title, [Description] = @Description,
         [Priority] = @Priority,
         DueDate = @DueDate, EstimatedCost = @EstimatedCost,
@@ -162,6 +171,12 @@ export async function updateMaintenanceTask(taskId: string, data: MaintenanceTas
   const recurrence = fullEdit ? `
       CROSS APPLY (VALUES (CASE WHEN @RepeatSpecified = 1 THEN @RepeatUnit ELSE t.RepeatUnit END))
         AS recurrence(Unit)` : '';
+  const assetIsAvailable = fullEdit ? `
+        AND (@AssetId IS NULL OR EXISTS (
+          SELECT 1 FROM dbo.PropertyAsset AS a WITH (UPDLOCK, HOLDLOCK)
+          WHERE a.PropertyId = p.PropertyId AND a.AssetId = @AssetId
+            AND (a.IsArchived = 0 OR a.AssetId = t.AssetId)
+        ))` : '';
   const result = await withInputs(scopeRequest(pool.request(),ctx)
     .input('TaskId', sql.UniqueIdentifier, taskId), data)
     .query<MaintenanceTaskRecord>(saveTaskBatch(`
@@ -179,6 +194,7 @@ export async function updateMaintenanceTask(taskId: string, data: MaintenanceTas
       INNER JOIN dbo.Property AS p ON p.PropertyId = COALESCE(@PropertyId, t.PropertyId) AND p.IsActive = 1
       ${recurrence}
       WHERE t.TaskId = @TaskId AND ${propertyScopeSQL}
+        ${assetIsAvailable}
         AND EXISTS (SELECT 1 FROM dbo.WorkspaceMember AS oldMember
           WHERE oldMember.UserId=@UserId AND oldMember.WorkspaceId=@WorkspaceId
             AND oldMember.IsActive=1 AND

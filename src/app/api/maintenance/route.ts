@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   try {
     if (!canWrite(auth)) return NextResponse.json({ error:'Forbidden' }, { status:403 });
     const task = await createMaintenanceTask(parsed.data,auth);
-    if (!task) return NextResponse.json({ error:'Property not found' }, { status:404 });
+    if (!task) return NextResponse.json({ error:'Property or equipment unavailable' }, { status:404 });
     return NextResponse.json({ task }, { status:201 });
   } catch (error) {
     console.error('Maintenance create failed',error);

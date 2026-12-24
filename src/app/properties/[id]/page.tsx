@@ -3,6 +3,9 @@ import { notFound, redirect } from 'next/navigation';
 import Sidebar from '@/components/Sidebar';
 import RetryDatabaseButton from '@/components/RetryDatabaseButton';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
+import PropertyEquipment from '@/components/PropertyEquipment';
+import { listPropertyAssets, type PropertyAssetRecord } from '@/lib/property-assets';
+import { listMaintenanceTasks, type MaintenanceTaskRecord } from '@/lib/maintenance';
 import CreatePropertyForm from '@/components/CreatePropertyForm';
 import MortgageEquitySection from '@/components/MortgageEquitySection';
 import ValuationHistorySection from '@/components/ValuationHistorySection';
@@ -43,6 +46,16 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
   } catch (error) {
     console.error('Mortgage and equity data error', error);
     financeError = true;
+  }
+
+  let assets: PropertyAssetRecord[] = [];
+  let assetTasks: MaintenanceTaskRecord[] = [];
+  let equipmentError = false;
+  try {
+    [assets, assetTasks] = await Promise.all([listPropertyAssets(auth, id), listMaintenanceTasks(auth, id)]);
+  } catch (error) {
+    console.error('Property equipment error', error);
+    equipmentError = true;
   }
 
   const acquired = property.AcquisitionDate
@@ -92,6 +105,9 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
             </div>
           </section>
         </div>
+        {equipmentError
+          ? <div className="notice error" role="alert">Unable to load equipment and warranties. <RetryDatabaseButton /></div>
+          : <PropertyEquipment propertyId={id} assets={assets} tasks={assetTasks} canEdit={auth.role !== 'VIEWER'} />}
         {financeError
           ? <div className="notice error" role="alert">
               <strong>Mortgage and equity records unavailable</strong>

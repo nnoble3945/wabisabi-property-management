@@ -59,6 +59,7 @@ const maintenanceRecurrenceSchema = z.discriminatedUnion('unit', [
 
 export const maintenanceTaskInputSchema = z.object({
   propertyId: propertyIdSchema,
+  assetId: propertyIdSchema.nullable().optional(),
   title: z.string().trim().min(2).max(200),
   description: z.string().trim().max(5000).nullable(),
   priority: maintenancePrioritySchema,
@@ -75,6 +76,31 @@ export const maintenanceTaskInputSchema = z.object({
 export type MaintenanceTaskInput = z.infer<typeof maintenanceTaskInputSchema>;
 export const maintenanceStatusInputSchema = z.object({ status: maintenanceStatusSchema }).strict();
 export type MaintenanceStatusInput = z.infer<typeof maintenanceStatusInputSchema>;
+
+
+const propertyAssetFields = z.object({
+  name: z.string().trim().min(1).max(120),
+  assetType: z.string().trim().min(1).max(80),
+  installedOn: nullableDate,
+  warrantyExpiresOn: nullableDate,
+  usefulLifeYears: z.number().int().min(1).max(200).nullable(),
+}).strict();
+
+export const createPropertyAssetSchema = propertyAssetFields.refine(
+  asset => !asset.installedOn || !asset.warrantyExpiresOn || asset.warrantyExpiresOn >= asset.installedOn,
+  { path:['warrantyExpiresOn'], message:'Warranty expiration must be on or after installation.' }
+);
+
+export const updatePropertyAssetSchema = propertyAssetFields.extend({
+  assetId: propertyIdSchema,
+  isArchived: z.boolean(),
+}).refine(
+  asset => !asset.installedOn || !asset.warrantyExpiresOn || asset.warrantyExpiresOn >= asset.installedOn,
+  { path:['warrantyExpiresOn'], message:'Warranty expiration must be on or after installation.' }
+);
+
+export type PropertyAssetInput = z.infer<typeof createPropertyAssetSchema>;
+export type PropertyAssetUpdate = z.infer<typeof updatePropertyAssetSchema>;
 
 
 const identityProvider = z.enum(['aad','google']);
