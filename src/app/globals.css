@@ -382,34 +382,69 @@ h3 { font-size:16px; margin:0; }
 }
 .maintenance-empty { padding:26px 0; text-align:center; }
 .maintenance-task-list { display:grid; gap:13px; }
-.maintenance-task-card { border:1px solid var(--line); background:#fbfdfb; padding:18px; border-radius:10px; min-width:0; }
-.maintenance-task-heading { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; flex-wrap:wrap; }
-.maintenance-task-title { min-width:0; }
-.maintenance-task-title h3 { overflow-wrap:anywhere; margin:0 0 5px; }
-.maintenance-task-title a { font-size:12px; color:var(--accent); }
-.maintenance-badges { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
-.maintenance-priority,.maintenance-status { border-radius:20px; font-size:11px; font-weight:700; padding:6px 9px; text-transform:capitalize; }
+.maintenance-task-card {
+  display:grid; align-items:start; column-gap:16px; min-width:0;
+  border:1px solid var(--line); background:#fbfdfb; padding:18px; border-radius:10px;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+  grid-template-areas:"title title actions" "property due actions" "description description description";
+}
+.maintenance-task-title { grid-area:title; display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; min-width:0; }
+.maintenance-task-title h3 { overflow-wrap:anywhere; margin:0; }
+.maintenance-task-property,.maintenance-task-due { margin-top:7px; font-size:13px; overflow-wrap:anywhere; }
+.maintenance-task-property { grid-area:property; color:var(--accent); }
+.maintenance-task-due { grid-area:due; color:var(--muted); }
+.maintenance-task-description { grid-area:description; margin:10px 0 0; white-space:pre-wrap; overflow-wrap:anywhere; }
+.maintenance-badges { display:flex; gap:5px; align-items:center; flex-wrap:wrap; }
+.maintenance-priority,.maintenance-status { border-radius:20px; font-size:11px; font-weight:700; padding:4px 8px; text-transform:capitalize; }
 .maintenance-priority { background:#eef4ee; color:#526b59; }
-.maintenance-priority.priority-high,.maintenance-priority.priority-urgent { background:#fff0e5; color:#9c4e20; }
+.maintenance-priority.priority-medium { background:#fff2c6; color:#6e5200; }
+.maintenance-priority.priority-high,.maintenance-priority.priority-urgent { background:#fce7e5; color:#942a23; }
 .maintenance-status { background:var(--accent-soft); color:var(--accent-hover); }
 .maintenance-status.status-completed { background:#e6f4eb; color:#316449; }
 .maintenance-status.status-blocked { background:#fff1e7; color:#8b4927; }
-.maintenance-status.status-cancelled { background:#edf1ed; color:#637c6c; }
-.maintenance-description { white-space:pre-wrap; overflow-wrap:anywhere; margin-top:12px; }
-.maintenance-detail-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:18px 0 12px; }
+.maintenance-status.status-cancelled { background:#edf1ed; color:#526b59; }
+.maintenance-description { grid-column:1 / -1; white-space:pre-wrap; overflow-wrap:anywhere; margin:10px 0 0; }
+.maintenance-detail-grid { grid-column:1 / -1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin:14px 0 0; }
 .maintenance-detail-grid dt { color:var(--muted); font-size:11px; margin-bottom:6px; }
 .maintenance-detail-grid dd { margin:0; font-size:13px; color:var(--ink); font-weight:700; overflow-wrap:anywhere; }
-.maintenance-due-overdue { color:#a33e30 !important; }
-.maintenance-task-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; align-items:center; }
-.maintenance-task-actions button { min-height:40px; }
+.maintenance-due-overdue { color:#a33e30; }
+.maintenance-task-actions { grid-area:actions; display:flex; flex-wrap:wrap; gap:7px; align-items:center; justify-content:flex-end; }
+.maintenance-task-actions button,.maintenance-task-actions select { min-height:36px; }
+.maintenance-task-actions select {
+  max-width:100%; padding:4px 6px; background:#fff; color:var(--ink);
+  border:1px solid #c9d8cb; border-radius:7px; font:inherit; font-size:13px;
+}
+.maintenance-delete-button {
+  display:inline-grid; place-items:center; width:36px; padding:0; border:1px solid var(--line);
+  border-radius:7px; background:#fff; color:#942a23; cursor:pointer;
+}
+.maintenance-delete-button:hover:not(:disabled) { background:#fce7e5; border-color:#d9a39f; }
+.maintenance-delete-button:disabled { opacity:.55; cursor:default; }
+.maintenance-task-card > .maintenance-editor { grid-column:1 / -1; margin-bottom:0; }
+.maintenance-task-card--compact {
+  grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;
+  grid-template-areas:"title property due actions" "description property due actions";
+  align-items:center; gap:3px 12px; padding:8px 12px;
+}
+.maintenance-task-card--compact .maintenance-task-title h3 { font-size:14px; }
+.maintenance-task-card--compact .maintenance-task-property,.maintenance-task-card--compact .maintenance-task-due { margin:0; }
+.maintenance-task-card--compact .maintenance-task-description {
+  min-width:0; margin:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; color:var(--muted);
+}
 .maintenance-editor { background:#f6faf6; border:1px solid #dde7dc; border-radius:9px; padding:18px; margin:18px 0; min-width:0; }
 .maintenance-editor-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:16px; }
 .maintenance-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
 .maintenance-full-width { grid-column:1 / -1; }
 .maintenance-form-grid textarea { min-height:100px; resize:vertical; }
 .maintenance-editor-actions { display:flex; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px; }
-.maintenance-task-actions button:focus-visible,.maintenance-editor button:focus-visible,.maintenance-filters select:focus-visible,.maintenance-form-grid input:focus-visible,.maintenance-form-grid select:focus-visible,.maintenance-form-grid textarea:focus-visible {
+.maintenance-task-actions button:focus-visible,.maintenance-task-actions select:focus-visible,.maintenance-editor button:focus-visible,.maintenance-filters select:focus-visible,.maintenance-form-grid input:focus-visible,.maintenance-form-grid select:focus-visible,.maintenance-form-grid textarea:focus-visible {
   outline:2px solid var(--accent); outline-offset:2px;
+}
+@media (max-width:1000px) {
+  .maintenance-task-card--compact {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas:"title title actions" "description description actions" "property due actions";
+  }
 }
 @media (max-width:850px) {
   .maintenance-metrics { gap:8px; }
@@ -426,7 +461,14 @@ h3 { font-size:16px; margin:0; }
   .maintenance-filters select,.maintenance-form-grid input,.maintenance-form-grid select,.maintenance-form-grid textarea { min-height:44px; font-size:16px; }
   .maintenance-form-grid,.maintenance-detail-grid { grid-template-columns:minmax(0,1fr); }
   .maintenance-task-card,.maintenance-editor { padding:14px; }
-  .maintenance-task-actions button,.maintenance-editor-actions button { min-height:44px; }
+  .maintenance-task-card,.maintenance-task-card--compact {
+    grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas:"title title" "description description" "property due" "actions actions";
+  }
+  .maintenance-task-card--compact { padding:8px 10px; }
+  .maintenance-task-actions button,.maintenance-task-actions select,.maintenance-editor-actions button { min-height:44px; }
+  .maintenance-task-actions select { font-size:16px; }
+  .maintenance-delete-button { width:44px; }
   .maintenance-property-link { width:100%; }
 }
 

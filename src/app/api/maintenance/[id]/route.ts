@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getWorkspaceContext, canWrite } from '@/lib/auth';
 import { databaseConfigured } from '@/lib/db';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
-import { updateMaintenanceTask } from '@/lib/maintenance';
+import { deleteMaintenanceTask, updateMaintenanceTask } from '@/lib/maintenance';
 import { maintenanceStatusInputSchema, maintenanceTaskInputSchema, propertyIdSchema } from '@/lib/schemas';
 
 export const runtime = 'nodejs';
@@ -31,5 +31,24 @@ export async function PATCH(request: Request, context: Context) {
     return isTransientSqlError(error)
       ? NextResponse.json({ error:'Database temporarily unavailable. Retry shortly.' }, { status:503, headers:{ 'Retry-After':'10' } })
       : NextResponse.json({ error:'Unable to update maintenance task' }, { status:500 });
+  }
+}
+
+export async function DELETE(_request: Request, context: Context) {
+  const auth = await getWorkspaceContext();
+  if (!auth) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
+  if (!canWrite(auth)) return NextResponse.json({ error:'Forbidden' }, { status:403 });
+  const { id } = await context.params;
+  if (!propertyIdSchema.safeParse(id).success) return NextResponse.json({ error:'Invalid task ID' }, { status:400 });
+  if (!databaseConfigured()) return NextResponse.json({ error:'Database not configured' }, { status:503 });
+  try {
+    if (!await deleteMaintenanceTask(id, auth))
+      return NextResponse.json({ error:'Task not found' }, { status:404 });
+    return new NextResponse(null, { status:204 });
+  } catch (error) {
+    console.error('Maintenance delete failed', error);
+    return isTransientSqlError(error)
+      ? NextResponse.json({ error:'Database temporarily unavailable. Retry shortly.' }, { status:503, headers:{ 'Retry-After':'10' } })
+      : NextResponse.json({ error:'Unable to delete maintenance task' }, { status:500 });
   }
 }

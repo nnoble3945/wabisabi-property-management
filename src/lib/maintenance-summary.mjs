@@ -40,7 +40,7 @@ export function filterMaintenance(tasks, { propertyId = '', status = 'ACTIVE', t
     if (propertyId && task.PropertyId !== propertyId) return false;
     if (status === 'ACTIVE') return isActiveTask(task);
     if (status === 'OVERDUE') return isOverdueTask(task, today);
-    if (status === 'COMPLETED') return task.Status === 'COMPLETED';
+    if (status === 'COMPLETED' || status === 'CANCELLED') return task.Status === status;
     if (status === 'ALL') return true;
     return false;
   });

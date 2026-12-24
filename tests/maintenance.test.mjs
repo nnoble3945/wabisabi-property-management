@@ -143,3 +143,28 @@ test('task completion and next occurrence share a transaction and a unique prede
   assert.match(db, /DATEFROMPARTS\(YEAR\(t\.DueDate\), MONTH\(t\.DueDate\), 1\)/);
   assert.match(ui, /body:JSON\.stringify\(\{ status:next \}\)/);
 });
+
+test('cancelled tasks have their own filter and remain in All tasks', () => {
+  const cancelled = task('cancelled', { Status:'CANCELLED', DueDate:'2026-12-01' });
+  const open = task('open', { DueDate:'2026-12-01' });
+  const tasks = [cancelled,open];
+  assert.deepEqual(filterMaintenance(tasks, { status:'CANCELLED', today }), [cancelled]);
+  assert.deepEqual(filterMaintenance(tasks, { status:'ACTIVE', today }), [open]);
+  assert.deepEqual(filterMaintenance(tasks, { status:'OVERDUE', today }), [open]);
+  assert.deepEqual(filterMaintenance(tasks, { status:'ALL', today }), tasks);
+});
+
+test('deleting one task preserves its follow-up and the recurrence generation record', () => {
+  const route = source('../src/app/api/maintenance/[id]/route.ts').split('export async function DELETE')[1];
+  const db = source('../src/lib/maintenance.ts');
+  const deletion = db.split('export async function deleteMaintenanceTask')[1];
+  const migration = source('../sql/006_maintenance_task_deletion.sql');
+  const ui = source('../src/components/MaintenanceRegister.tsx');
+
+  assert.match(route, /getWorkspaceContext[\s\S]*canWrite\(auth\)[\s\S]*propertyIdSchema\.safeParse\(id\)[\s\S]*deleteMaintenanceTask\(id, auth\)/);
+  assert.match(deletion, /propertyScopeSQL[\s\S]*HasGeneratedFollowUp = 1[\s\S]*SET PreviousTaskId = NULL[\s\S]*DELETE FROM dbo\.MaintenanceTask WHERE TaskId = @Target[\s\S]*COMMIT TRANSACTION/);
+  assert.match(db, /t\.HasGeneratedFollowUp = 0[\s\S]*UPDATE t SET HasGeneratedFollowUp = 1/);
+  assert.match(migration, /followUp\.PreviousTaskId = t\.TaskId/);
+  assert.match(ui, /window\.confirm\([\s\S]*method:'DELETE'/);
+  assert.match(ui, /<option value="CANCELLED">Cancelled<\/option>/);
+});
