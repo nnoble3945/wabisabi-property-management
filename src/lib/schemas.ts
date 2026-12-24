@@ -50,9 +50,13 @@ export type MortgageInput = z.infer<typeof mortgageInputSchema>;
 export type ValuationInput = z.infer<typeof valuationInputSchema>;
 
 
-/** Existing dbo.MaintenanceTask fields (migration 001); no schema migration needed. */
 export const maintenancePrioritySchema = z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']);
 export const maintenanceStatusSchema = z.enum(['OPEN', 'IN_PROGRESS', 'BLOCKED', 'COMPLETED', 'CANCELLED']);
+const maintenanceRecurrenceSchema = z.discriminatedUnion('unit', [
+  z.object({ unit: z.literal('WEEKS'), every: z.number().int().min(1).max(520) }).strict(),
+  z.object({ unit: z.literal('MONTH'), every: z.number().int().min(1).max(120) }).strict(),
+]);
+
 export const maintenanceTaskInputSchema = z.object({
   propertyId: propertyIdSchema,
   title: z.string().trim().min(2).max(200),
@@ -62,9 +66,15 @@ export const maintenanceTaskInputSchema = z.object({
   dueDate: nullableDate,
   estimatedCost: nullableMoney,
   actualCost: nullableMoney,
-}).strict();
+  recurrence: maintenanceRecurrenceSchema.nullable().optional(),
+  completionNotes: z.string().trim().max(5000).nullable().optional(),
+}).strict().refine(data => !data.recurrence || data.dueDate !== null, {
+  path: ['dueDate'], message: 'Enter a due date for a repeating task.',
+});
 
 export type MaintenanceTaskInput = z.infer<typeof maintenanceTaskInputSchema>;
+export const maintenanceStatusInputSchema = z.object({ status: maintenanceStatusSchema }).strict();
+export type MaintenanceStatusInput = z.infer<typeof maintenanceStatusInputSchema>;
 
 
 const identityProvider = z.enum(['aad','google']);
