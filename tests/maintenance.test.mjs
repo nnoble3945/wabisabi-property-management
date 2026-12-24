@@ -99,3 +99,47 @@ test('maintenance editor uses existing API with status and cost fields', () => {
   assert.match(ui,/Reopen/);
   assert.match(ui,/className="maintenance-filters"/);
 });
+
+test('recurrence requires a scheduled date and a valid custom interval', async () => {
+  const { maintenanceTaskInputSchema, maintenanceStatusInputSchema } = await import('../src/lib/schemas.ts');
+  const input = {
+    propertyId: '00000000-0000-0000-0000-000000000001',
+    title: 'Service HVAC',
+    description: null,
+    priority: 'MEDIUM',
+    status: 'OPEN',
+    dueDate: null,
+    estimatedCost: null,
+    actualCost: null,
+  };
+  assert.equal(maintenanceTaskInputSchema.safeParse(input).success, true);
+  assert.equal(maintenanceTaskInputSchema.safeParse({ ...input, recurrence: { unit: 'MONTH', every: 3 } }).success, false);
+
+  const dated = { ...input, dueDate: '2026-10-31' };
+  for (const recurrence of [{ unit: 'MONTH', every: 3 }, { unit: 'MONTH', every: 6 },
+    { unit: 'MONTH', every: 12 }, { unit: 'WEEKS', every: 2 }, null]) {
+    assert.equal(maintenanceTaskInputSchema.safeParse({ ...dated, recurrence }).success, true);
+  }
+  for (const recurrence of [{ unit: 'WEEKS', every: 0 }, { unit: 'MONTH', every: 1.5 },
+    { unit: 'MONTH', every: 121 }, { unit: 'DAYS', every: 2 }]) {
+    assert.equal(maintenanceTaskInputSchema.safeParse({ ...dated, recurrence }).success, false);
+  }
+  assert.equal(maintenanceStatusInputSchema.safeParse({ status: 'COMPLETED' }).success, true);
+  assert.equal(maintenanceStatusInputSchema.safeParse({ status: 'COMPLETED', dueDate: null }).success, false);
+});
+
+test('task completion and next occurrence share a transaction and a unique predecessor', () => {
+  const db = source('../src/lib/maintenance.ts');
+  const migration = source('../sql/005_maintenance_recurrence.sql');
+  const ui = source('../src/components/MaintenanceRegister.tsx');
+
+  assert.equal(db.match(/query<MaintenanceTaskRecord>\(saveTaskBatch/g)?.length, 2);
+  assert.match(db, /BEGIN TRANSACTION;[\s\S]*\$\{write\}[\s\S]*\$\{insertNextOccurrence\}[\s\S]*COMMIT TRANSACTION/);
+  assert.match(db, /changed\.WasCompleted = 0/);
+  assert.match(db, /nextTask\.PreviousTaskId = t\.TaskId/);
+  assert.match(migration, /CREATE UNIQUE INDEX UX_MaintenanceTask_PreviousTask[\s\S]*WHERE PreviousTaskId IS NOT NULL/);
+  assert.match(db, /DATEADD\(week, t\.RepeatEvery, t\.DueDate\)/);
+  assert.match(db, /LEAST\(t\.RepeatDay, DAY\(EOMONTH\(nextMonth\.StartDate\)\)\)/);
+  assert.match(db, /DATEFROMPARTS\(YEAR\(t\.DueDate\), MONTH\(t\.DueDate\), 1\)/);
+  assert.match(ui, /body:JSON\.stringify\(\{ status:next \}\)/);
+});
