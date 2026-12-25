@@ -91,6 +91,14 @@ export default async function PropertyDetails({ params }: { params: Promise<{ id
               </Link>
             </div>
           </section>
+          <section className="panel">
+            <div className="profile-edit-heading">
+              <div><h2>Equipment</h2></div>
+              <Link className="primary-button maintenance-property-link" href={'/equipment?propertyId=' + property.PropertyId}>
+                View equipment
+              </Link>
+            </div>
+          </section>
         </div>
         {financeError
           ? <div className="notice error" role="alert">

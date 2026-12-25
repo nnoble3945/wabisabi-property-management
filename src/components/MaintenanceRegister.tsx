@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import type { PropertyAssetRecord } from '@/lib/property-assets';
 import type { PropertyRecord } from '@/lib/properties';
 import type { MaintenanceTaskRecord, MaintenancePriority, MaintenanceStatus } from '@/lib/maintenance';
 import { filterMaintenance, isActiveTask, isOverdueTask, summarizeMaintenance } from '@/lib/maintenance-summary.mjs';
@@ -13,7 +14,7 @@ type RepeatUnit = NonNullable<MaintenanceTaskRecord['RepeatUnit']>;
 const repeatMonths = { QUARTERLY: 3, SEMIANNUAL: 6, ANNUAL: 12 } as const;
 
 type Draft = {
-  propertyId:string; title:string; description:string; priority:MaintenancePriority;
+  propertyId:string; assetId:string; title:string; description:string; priority:MaintenancePriority;
   status:MaintenanceStatus; dueDate:string; estimatedCost:string; actualCost:string;
   repeat:RepeatOption; repeatUnit:RepeatUnit; repeatEvery:string; completionNotes:string;
 };
@@ -32,6 +33,7 @@ function startingDraft(propertyId:string, task?:MaintenanceTaskRecord):Draft {
     : undefined;
   return {
     propertyId:task?.PropertyId ?? propertyId,
+    assetId:task?.AssetId ?? '',
     title:task?.Title ?? '',
     description:task?.Description ?? '',
     priority:task?.Priority ?? 'MEDIUM',
@@ -51,7 +53,7 @@ function payloadFromDraft(draft:Draft, canEditRecurrence:boolean) {
     : repeat === 'CUSTOM' ? { unit:repeatUnit, every:Number(repeatEvery) }
     : { unit:'MONTH', every:repeatMonths[repeat] };
   return {
-    ...task, description:draft.description.trim() || null,
+    ...task, assetId:draft.assetId || null, description:draft.description.trim() || null,
     completionNotes:completionNotes.trim() || null,
     ...(canEditRecurrence ? { recurrence } : {}),
     dueDate:draft.dueDate || null,
@@ -64,15 +66,17 @@ const formatDate = (date:string) => new Date(date + 'T00:00:00Z')
 const cost = (amount:number|null) => amount === null ? 'Not recorded' : money(amount);
 
 function TaskEditor({
-  properties, propertyId, task, onCancel, onSaved,
+  properties, assets, propertyId, task, onCancel, onSaved,
 }: {
-  properties:PropertyRecord[]; propertyId:string; task?:MaintenanceTaskRecord;
+  properties:PropertyRecord[]; assets:PropertyAssetRecord[]; propertyId:string; task?:MaintenanceTaskRecord;
   onCancel:()=>void; onSaved:()=>void;
 }) {
   const [draft,setDraft] = useState<Draft>(() => startingDraft(propertyId,task));
   const [busy,setBusy] = useState(false);
   const [error,setError] = useState<string|null>(null);
   const canEditRecurrence = task?.Status !== 'COMPLETED';
+  const equipmentOptions = assets.filter(asset => asset.PropertyId === draft.propertyId
+    && (!asset.IsArchived || asset.AssetId === task?.AssetId));
 
   async function save(event:React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -109,8 +113,16 @@ function TaskEditor({
             onChange={e=>setDraft(p=>({...p,title:e.target.value}))} placeholder="e.g. Service HVAC"/>
         </label>
         <label>Property
-          <select required value={draft.propertyId} onChange={e=>setDraft(p=>({...p,propertyId:e.target.value}))}>
+          <select required value={draft.propertyId} onChange={e=>setDraft(p=>({...p,propertyId:e.target.value,assetId:''}))}>
             {properties.map(p=><option key={p.PropertyId} value={p.PropertyId}>{p.Name}</option>)}
+          </select>
+        </label>
+        <label>Equipment
+          <select value={draft.assetId} onChange={e=>setDraft(p=>({...p,assetId:e.target.value}))}>
+            <option value="">None</option>
+            {equipmentOptions.map(asset=><option key={asset.AssetId} value={asset.AssetId}>
+              {asset.Name}{asset.IsArchived ? ' (archived)' : ''}
+            </option>)}
           </select>
         </label>
         <label>Due date
@@ -177,9 +189,9 @@ function TaskEditor({
 }
 
 export default function MaintenanceRegister({
-  tasks, properties, today, initialPropertyId = '', canEdit = true,
+  tasks, properties, assets, today, initialPropertyId = '', canEdit = true,
 }: {
-  tasks:MaintenanceTaskRecord[]; properties:PropertyRecord[]; today:string; initialPropertyId?:string; canEdit?:boolean;
+  tasks:MaintenanceTaskRecord[]; properties:PropertyRecord[]; assets:PropertyAssetRecord[]; today:string; initialPropertyId?:string; canEdit?:boolean;
 }) {
   const router = useRouter();
   const [propertyId,setPropertyId] = useState(initialPropertyId);
@@ -192,6 +204,7 @@ export default function MaintenanceRegister({
   const [actionError,setActionError] = useState<string|null>(null);
   const summary = summarizeMaintenance(tasks,today);
   const visible = filterMaintenance(tasks,{propertyId,status,priority,today});
+  const equipmentById = new Map(assets.map(asset => [asset.AssetId, asset]));
   const defaultProperty = propertyId || properties[0]?.PropertyId || '';
 
   async function changeStatus(task:MaintenanceTaskRecord,next:MaintenanceStatus) {
@@ -252,7 +265,7 @@ export default function MaintenanceRegister({
           )}
         </div>
         {adding && (
-          <TaskEditor key={'new-' + defaultProperty} properties={properties} propertyId={defaultProperty}
+          <TaskEditor key={'new-' + defaultProperty} properties={properties} assets={assets} propertyId={defaultProperty}
             onCancel={()=>setAdding(false)} onSaved={()=>{setAdding(false);router.refresh();}}/>
         )}
 
@@ -302,6 +315,7 @@ export default function MaintenanceRegister({
                   else if (task.RepeatUnit && isActiveTask(task))
                     dueStatus = task.DueDate === today ? ' · Due today' : ' · Upcoming';
 
+                  const equipment = task.AssetId ? equipmentById.get(task.AssetId) : undefined;
                   const propertyUrl = '/properties/' + task.PropertyId;
                   const dueValue = task.DueDate ? formatDate(task.DueDate) + dueStatus : 'No due date';
 
@@ -323,7 +337,10 @@ export default function MaintenanceRegister({
                       {task.Description && <p className="maintenance-task-description"
                         title={view === 'compact' ? task.Description : undefined}>{task.Description}</p>}
                       {view === 'compact' && <>
-                        <Link className="maintenance-task-property" href={propertyUrl}>{task.PropertyName}</Link>
+                        <div className="maintenance-task-property">
+                          <Link href={propertyUrl}>{task.PropertyName}</Link>
+                          {equipment && <div>{equipment.Name}</div>}
+                        </div>
                         <div className={'maintenance-task-due' + (overdue ? ' maintenance-due-overdue' : '')}>
                           {task.DueDate ? 'Due ' + dueValue : dueValue}
                         </div>
@@ -365,12 +382,13 @@ export default function MaintenanceRegister({
                               ? task.RepeatEvery === 1 ? 'week' : 'weeks'
                               : task.RepeatEvery === 1 ? 'month' : 'months'}
                           </dd></div>}
+                          {equipment && <div><dt>Equipment</dt><dd>{equipment.Name}</dd></div>}
                           <div><dt>Estimated cost</dt><dd>{cost(task.EstimatedCost)}</dd></div>
                           <div><dt>Actual cost</dt><dd>{cost(task.ActualCost)}</dd></div>
                           {task.CompletedAt && <div><dt>Completed</dt><dd>{formatDate(task.CompletedAt.slice(0,10))}</dd></div>}
                         </dl>
                       </>}
-                      {editing && <TaskEditor key={task.TaskId} properties={properties} propertyId={task.PropertyId}
+                      {editing && <TaskEditor key={task.TaskId} properties={properties} assets={assets} propertyId={task.PropertyId}
                         task={task} onCancel={()=>setEditingId(null)}
                         onSaved={()=>{setEditingId(null);router.refresh();}}/>}
                     </article>

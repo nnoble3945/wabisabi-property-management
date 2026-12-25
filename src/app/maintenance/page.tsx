@@ -7,6 +7,7 @@ import { databaseConfigured } from '@/lib/db';
 import { isTransientSqlError } from '@/lib/sql-resilience.mjs';
 import { listProperties, type PropertyRecord } from '@/lib/properties';
 import { listMaintenanceTasks, type MaintenanceTaskRecord } from '@/lib/maintenance';
+import { listPropertyAssets, type PropertyAssetRecord } from '@/lib/property-assets';
 import { propertyIdSchema } from '@/lib/schemas';
 
 export const dynamic = 'force-dynamic';
@@ -23,10 +24,11 @@ export default async function MaintenancePage({
   const configured = databaseConfigured();
   let properties:PropertyRecord[] = [];
   let tasks:MaintenanceTaskRecord[] = [];
+  let assets:PropertyAssetRecord[] = [];
   let error:'transient'|'permanent'|null = null;
   if (configured) {
     try {
-      [properties,tasks] = await Promise.all([listProperties(auth),listMaintenanceTasks(auth)]);
+      [properties,tasks,assets] = await Promise.all([listProperties(auth),listMaintenanceTasks(auth),listPropertyAssets(auth)]);
     } catch (err) {
       console.error('Maintenance page data error',err);
       error = isTransientSqlError(err) ? 'transient' : 'permanent';
@@ -56,7 +58,7 @@ export default async function MaintenancePage({
           </div>
         )}
         {configured && !error && (
-          <MaintenanceRegister canEdit={auth.role !== 'VIEWER'} tasks={tasks} properties={properties}
+          <MaintenanceRegister canEdit={auth.role !== 'VIEWER'} tasks={tasks} properties={properties} assets={assets}
             initialPropertyId={initialPropertyId} today={new Date().toISOString().slice(0,10)} />
         )}
 

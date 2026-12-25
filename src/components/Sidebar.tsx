@@ -49,6 +49,11 @@ export default function Sidebar({canManage=false}:{canManage?:boolean}) {
           <span className="sidebar-link-icon" aria-hidden="true">⌂</span>
           <span>Maintenance</span>
         </Link>
+        <Link className={'sidebar-link' + (pathname === '/equipment' ? ' active' : '')}
+          href="/equipment" aria-current={pathname === '/equipment' ? 'page' : undefined} onClick={closeMenu}>
+          <span className="sidebar-link-icon" aria-hidden="true">⚒</span>
+          <span>Equipment</span>
+        </Link>
         <span className="sidebar-link disabled" aria-disabled="true">
           <span className="sidebar-link-icon" aria-hidden="true">↗</span><span>Financials <small>Planned</small></span>
         </span>

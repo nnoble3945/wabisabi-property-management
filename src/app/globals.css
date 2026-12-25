@@ -478,6 +478,17 @@ h3 { font-size:16px; margin:0; }
   .maintenance-property-link { width:100%; }
 }
 
+.property-equipment-card { padding: 18px; background: #fbfdfb; border: 1px solid var(--line); border-radius: 10px; overflow-wrap: anywhere; }
+.property-equipment-card h3,.property-equipment-card p { margin: 0; }
+.property-equipment-card h3 { font-weight: 700; }
+.property-equipment-card .maintenance-task-property { display: inline-block; }
+.property-equipment-card .maintenance-detail-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.property-equipment-history { margin-top: 14px; }
+.property-equipment-history summary { cursor: pointer; color: var(--accent); }
+.property-equipment-history ul { padding-left: 20px; }
+.property-equipment-history li { margin: 6px 0; }
+.property-equipment-history p { margin-top: 8px; }
+
 /* Workspace and access administration */
 .access-console { display:grid; gap:20px; max-width:980px; }
 .access-console .panel > h2 { margin-bottom:12px; }

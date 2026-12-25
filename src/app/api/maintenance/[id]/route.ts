@@ -24,7 +24,7 @@ export async function PATCH(request: Request, context: Context) {
   try {
     if (!canWrite(auth)) return NextResponse.json({ error:'Forbidden' }, { status:403 });
     const task = await updateMaintenanceTask(id, update,auth);
-    if (!task) return NextResponse.json({ error:'Task or property not found' }, { status:404 });
+    if (!task) return NextResponse.json({ error:'Task, property, or equipment unavailable' }, { status:404 });
     return NextResponse.json({ task });
   } catch (error) {
     console.error('Maintenance update failed',error);
